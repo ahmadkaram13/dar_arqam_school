@@ -1,0 +1,139 @@
+import 'dart:async';
+import 'package:get/get.dart';
+import 'package:intl/intl.dart';
+import 'package:uuid/uuid.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:hive_ce_flutter/hive_ce_flutter.dart';
+import '../controllers/auth_controller.dart';
+import '../services/supabase_service.dart';
+
+class SchoolInvoice {
+  const SchoolInvoice({required this.id, required this.studentId, required this.month, required this.amountDue, required this.paid});
+  final String id, studentId, month;
+  final int amountDue, paid;
+  int get balance => amountDue - paid;
+  bool get isPaid => balance == 0;
+}
+
+class SchoolFinance {
+  static final _invoiceStreams = <String, Stream<List<SchoolInvoice>>>{};
+  static final _paymentStreams = <String, Stream<List<Map<String,dynamic>>>>{};
+  static Box get _pending => Hive.box('local_data_ownership');
+  static Future<String> _operationKey(String operation) async {
+    final saved = _pending.get(operation);
+    if (saved is String) return saved;
+    final key = const Uuid().v4();
+    await _pending.put(operation, key);
+    return key;
+  }
+  static final _refresh = StreamController<void>.broadcast();
+  static SupabaseClient get _client => SupabaseService.client;
+  static String monthKey(DateTime date) => DateFormat('yyyy-MM').format(date);
+  static String monthLabel(DateTime date) => DateFormat('MMMM yyyy').format(date);
+  static String pkr(num amount) => 'Rs. ${NumberFormat.decimalPattern('en').format(amount)}';
+  static String invoiceId(String month, String studentId) => '${month}_$studentId';
+  static Future<String> _school() => Get.find<AuthController>().getActiveSchoolId();
+  static String get _user => _client.auth.currentUser?.id ?? '';
+  static int _int(dynamic value) => (value as num).toInt();
+  static Stream<T> _watch<T>(String user, Future<T> Function() load) => Stream<T>.multi((controller) {
+    bool active = true, busy = false;
+    Future<void> refresh() async {
+      if (!active || busy) return;
+      if (user.isEmpty || _user != user) { active = false; controller.close(); return; }
+      busy = true;
+      try {
+        final value = await load();
+        if (active && _user == user) controller.add(value);
+      } catch (e, stack) {
+        if (active && _user == user) controller.addError(e, stack);
+      } finally { busy = false; }
+    }
+    final timer = Timer.periodic(const Duration(seconds: 8), (_) => refresh());
+    final subscription = _refresh.stream.listen((_) => refresh());
+    controller.onCancel = () async { active = false; timer.cancel(); await subscription.cancel(); };
+    unawaited(refresh());
+  });
+  static Stream<List<SchoolInvoice>> invoices(String month) {
+    final user = _user;
+    return _invoiceStreams.putIfAbsent('$user:$month', () => _watch<List<SchoolInvoice>>(user, () async {
+      final school = await _school();
+      final rows = await _client.from('fee_invoices').select('id, billing_month, amount_due_pkr, paid_pkr, students!fee_invoices_student_school_fk(admission_no)').eq('school_id', school).eq('billing_month', '$month-01');
+      return <SchoolInvoice>[for (final row in rows) SchoolInvoice(id: row['id'].toString(), studentId: (row['students'] as Map?)?['admission_no']?.toString() ?? row['id'].toString(), month: month, amountDue: _int(row['amount_due_pkr']), paid: _int(row['paid_pkr']))];
+    }));
+  }
+  static Future<bool> canManageFees() async {
+    final school = await _school();
+    final row = await _client.from('school_memberships').select('role').eq('school_id', school).eq('user_id', _user).eq('status', 'active').single();
+    return ['owner', 'admin'].contains(row['role']);
+  }
+  static Future<int?> monthlyFee(String admission, String month) async {
+    final school = await _school();
+    final student = await _client.from('students').select('id').eq('school_id', school).eq('admission_no', admission).isFilter('deleted_at', null).single();
+    final rows = await _client.from('student_fee_rates').select('monthly_fee_pkr').eq('school_id', school).eq('student_id', student['id']).lte('effective_month', '$month-01').order('effective_month', ascending:false).order('created_at', ascending:false).order('id', ascending:false).limit(1);
+    return rows.isEmpty ? null : _int(rows.first['monthly_fee_pkr']);
+  }
+  static Future<void> setMonthlyFee(String admission, int amount, String month) async {
+    final school = await _school();
+    await _client.rpc('set_student_monthly_fee', params: {'p_school_id':school,'p_admission_no':admission,'p_amount':amount,'p_effective_month':'$month-01'});
+    _refresh.add(null);
+  }
+  static Future<void> admitWithFee({required String admission,required String name,required String grade,required int amount, required String mobile, required String emergency}) async {
+    final school = await _school();
+    await _client.rpc('admit_student_with_contacts', params: {'p_school_id':school,'p_admission_no':admission,'p_name':name,'p_grade':grade,'p_amount':amount,'p_effective_month':'${monthKey(DateTime.now())}-01','p_mobile':mobile,'p_emergency':emergency});
+  }
+  static Future<void> saveContacts(String admission,String mobile,String emergency) async {
+    await _client.rpc('save_student_contacts',params:{'p_school_id':await _school(),'p_admission':admission,'p_mobile':mobile,'p_emergency':emergency});
+  }
+  static Future<void> admitWithContacts(String admission,String name,String grade,String mobile,String emergency) async {
+    await _client.rpc('admit_student_with_contacts',params:{'p_school_id':await _school(),'p_admission_no':admission,'p_name':name,'p_grade':grade,'p_amount':null,'p_effective_month':'${monthKey(DateTime.now())}-01','p_mobile':mobile,'p_emergency':emergency});
+  }
+  static Future<void> createInvoice({required String studentId, required String month}) async {
+    final school = await _school();
+    final student = await _client.from('students').select('id').eq('school_id', school).eq('admission_no', studentId).isFilter('deleted_at', null).single();
+    await _client.rpc('create_student_monthly_invoice', params: {'p_school_id':school,'p_student_id':student['id'],'p_billing_month':'$month-01','p_idempotency_key':'monthly:${student['id']}:$month'});
+    _refresh.add(null);
+  }
+  static Future<List<Map<String,dynamic>>> adjustments(String invoiceId) async {
+    final school = await _school();
+    final rows = await _client.from('fee_invoice_adjustments').select('category,delta_pkr,previous_due_pkr,new_due_pkr,reason,created_at').eq('school_id',school).eq('invoice_id',invoiceId).order('created_at',ascending:false);
+    return List<Map<String,dynamic>>.from(rows);
+  }
+  static Future<void> adjustInvoice(SchoolInvoice invoice, String category, int amount, String reason) async {
+    final school = await _school();
+    final operation = '$_user:$school:adjust:${invoice.id}:${invoice.amountDue}:$category:$amount:$reason';
+    final key = await _operationKey(operation);
+    await _client.rpc('adjust_fee_invoice',params:{'p_school_id':school,'p_invoice_id':invoice.id,'p_category':category,'p_amount':amount,'p_reason':reason,'p_expected_due':invoice.amountDue,'p_idempotency_key':key});
+    await _pending.delete(operation);
+    _refresh.add(null);
+  }
+  static Future<void> recordPayment({required SchoolInvoice invoice, required int amount}) async {
+    if (amount <= 0 || amount > invoice.balance) throw StateError('Invalid payment amount.');
+    final school = await _school();
+    final operation = '$_user:$school:payment:${invoice.id}:$amount';
+    final key = await _operationKey(operation);
+    await _client.rpc('collect_fee_payment', params: {'p_school_id':school,'p_invoice_id':invoice.id,'p_amount_pkr':amount,'p_method':'cash','p_reference':null,'p_idempotency_key':key});
+    await _pending.delete(operation);
+    _refresh.add(null);
+  }
+  static Future<void> reversePayment({required String paymentId, required String reason, required int amount}) async {
+    final school = await _school();
+    final operation = '$_user:$school:reverse:$paymentId:$amount:$reason';
+    final key = await _operationKey(operation);
+    await _client.rpc('reverse_fee_payment', params: {'p_school_id':school,'p_payment_id':paymentId,'p_amount_pkr':amount,'p_reason':reason,'p_idempotency_key':key});
+    await _pending.delete(operation);
+    _refresh.add(null);
+  }
+  static Stream<List<Map<String,dynamic>>> payments() {
+    final user = _user;
+    return _paymentStreams.putIfAbsent(user, () => _watch<List<Map<String,dynamic>>>(user, () async {
+      final school = await _school();
+      final rows = await _client.from('fee_payments').select('id, amount_pkr, method, created_at, fee_invoices!fee_payments_invoice_school_fk(billing_month, students!fee_invoices_student_school_fk(admission_no)), fee_payment_reversals!payment_reversals_payment_school_fk(amount_pkr)').eq('school_id', school).order('created_at', ascending:false);
+      return <Map<String,dynamic>>[for(final row in rows) {
+        'id':row['id'], 'amount':_int(row['amount_pkr']), 'method':row['method'], 'createdAt':row['created_at'],
+        'studentId': ((row['fee_invoices'] as Map?)?['students'] as Map?)?['admission_no'] ?? 'Unknown',
+        'month': (row['fee_invoices'] as Map?)?['billing_month'],
+        'reversed': (row['fee_payment_reversals'] as List? ?? []).fold<int>(0,(sum,r)=>sum+_int(r['amount_pkr'])),
+      }];
+    }));
+  }
+}
