@@ -1,76 +1,703 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
+
+import '../services/financial_account_picker.dart';
+import 'expense_receipts_dialog.dart';
 import '../controllers/auth_controller.dart';
 import '../services/supabase_service.dart';
+import '../services/paged_rows.dart';
 import 'school_shell.dart';
 import 'school_theme.dart';
 
+const defaultExpenseCategories = [
+  'Salary Expense',
+  'Stationery Expense',
+  'Tea Expense',
+  'Miscellaneous Expense',
+  'Other',
+];
+
+DateTime _today() {
+  final now = DateTime.now().toUtc().add(const Duration(hours: 5));
+  return DateTime(now.year, now.month, now.day);
+}
+
+String _pkr(num amount) =>
+    'Rs. ${NumberFormat.decimalPattern('en').format(amount)}';
+
+String _dateKey(DateTime date) => DateFormat('yyyy-MM-dd', 'en').format(date);
+
 class ExpensesScreen extends StatefulWidget {
   const ExpensesScreen({super.key});
+
   @override
   State<ExpensesScreen> createState() => _ExpensesScreenState();
 }
 
 class _ExpensesScreenState extends State<ExpensesScreen> {
   final _client = SupabaseService.client;
+
   List<Map<String, dynamic>> _rows = [];
-  bool _busy = true;
+
+  bool _loading = true;
+  bool _openingEditor = false;
+  bool _allMonths = false;
+
   String? _error;
+  String? _schoolId;
+  String? _userId;
+  String? _selectedCategory;
+
+  DateTime _month = _today();
+
   @override
-  void initState() { super.initState(); _load(); }
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  List<String> get _categories {
+    final categories = <String, String>{};
+
+    for (final category in defaultExpenseCategories) {
+      categories[category.toLowerCase()] = category;
+    }
+
+    for (final row in _rows) {
+      final category = row['category'].toString().trim();
+
+      if (category.isNotEmpty) {
+        categories.putIfAbsent(category.toLowerCase(), () => category);
+      }
+    }
+
+    return categories.values.toList();
+  }
+
+  List<Map<String, dynamic>> get _visibleRows {
+    final monthKey = DateFormat('yyyy-MM', 'en').format(_month);
+
+    return _rows.where((row) {
+      final date = row['expense_date'].toString();
+      final category = row['category'].toString();
+
+      final matchesMonth = _allMonths || date.startsWith(monthKey);
+
+      final matchesCategory =
+          _selectedCategory == null ||
+          category.toLowerCase() == _selectedCategory!.toLowerCase();
+
+      return matchesMonth && matchesCategory;
+    }).toList();
+  }
+
   Future<void> _load() async {
-    if (mounted) setState(() { _busy = true; _error = null; });
+    if (!mounted) return;
+
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+
     try {
+      final userId = _client.auth.currentUser?.id;
+
+      if (userId == null) {
+        throw StateError('Sign in required.');
+      }
+
       final school = await Get.find<AuthController>().getActiveSchoolId();
-      final rows = await _client.from('expenses').select().eq('school_id', school).order('expense_date', ascending: false).order('created_at', ascending: false);
-      if (mounted) setState(() => _rows = List<Map<String, dynamic>>.from(rows));
+
+      final rows = await fetchPagedRows<Map<String, dynamic>>((
+        first,
+        last,
+      ) async {
+        return await _client
+            .from('expenses')
+            .select(
+              'id,category,description,amount_pkr,'
+              'expense_date,payment_method,reference,created_at',
+            )
+            .eq('school_id', school)
+            .order('expense_date', ascending: false)
+            .order('created_at', ascending: false)
+            .order('id')
+            .range(first, last);
+      });
+
+      if (!mounted) return;
+
+      if (_client.auth.currentUser?.id != userId) {
+        throw StateError('Account changed.');
+      }
+
+      setState(() {
+        _rows = rows;
+        _schoolId = school;
+        _userId = userId;
+
+        if (!_categories.contains(_selectedCategory)) {
+          _selectedCategory = null;
+        }
+      });
     } catch (_) {
-      if (mounted) setState(() => _error = 'Unable to load expenses. Check connection and account permissions.');
-    } finally { if (mounted) setState(() => _busy = false); }
+      if (!mounted) return;
+
+      setState(() {
+        _rows = [];
+        _schoolId = null;
+        _userId = null;
+        _error = 'Unable to load expenses. Please retry.';
+      });
+    } finally {
+      if (mounted) {
+        setState(() => _loading = false);
+      }
+    }
   }
-  Future<void> _add() async {
-    final description = TextEditingController();
-    final amount = TextEditingController();
-    final reference = TextEditingController();
-    String category = 'Academic', method = 'cash';
-    final form = GlobalKey<FormState>();
-    final result = await showDialog<Map<String, dynamic>>(context: context, builder: (context) => StatefulBuilder(builder: (context, update) => AlertDialog(
-      title: const Text('Record expense'),
-      content: SingleChildScrollView(child: Form(key: form, child: Column(mainAxisSize: MainAxisSize.min, children: [
-        TextFormField(controller: description, decoration: const InputDecoration(labelText: 'Description'), validator: (v) => (v ?? '').trim().isEmpty ? 'Required' : null),
-        TextFormField(controller: amount, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Amount (PKR)'), validator: (v) { final n = int.tryParse(v ?? ''); return n == null || n <= 0 ? 'Enter a positive whole rupee amount' : null; }),
-        DropdownButtonFormField<String>(initialValue: category, decoration: const InputDecoration(labelText: 'Category'), items: ['Academic','Utilities','Transport','Facilities','Salaries','Other'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => update(() => category = v ?? category)),
-        DropdownButtonFormField<String>(initialValue: method, decoration: const InputDecoration(labelText: 'Payment method'), items: ['cash','bank','other'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => update(() => method = v ?? method)),
-        TextFormField(controller: reference, decoration: const InputDecoration(labelText: 'Reference (optional)')),
-      ]))), actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')), FilledButton(onPressed: () { if (form.currentState!.validate()) Navigator.pop(context, <String,dynamic>{'description': description.text.trim(), 'amount_pkr': int.parse(amount.text), 'category': category, 'payment_method': method, 'reference': reference.text.trim().isEmpty ? null : reference.text.trim(), 'idempotency_key': const Uuid().v4()}); }, child: const Text('Save'))],
-    )));
-    // Controllers belong to the closed dialog; let its exit animation finish.
-    await Future<void>.delayed(const Duration(milliseconds: 350));
-    description.dispose(); amount.dispose(); reference.dispose();
-    if (result == null || !mounted) return;
-    setState(() => _busy = true);
+
+  Future<void> _addExpense() async {
+    if (_openingEditor || _loading || _schoolId == null || _userId == null) {
+      return;
+    }
+
+    setState(() => _openingEditor = true);
+
     try {
-      final school = await Get.find<AuthController>().getActiveSchoolId();
-      final user = _client.auth.currentUser;
-      if (user == null) throw StateError('Sign in required');
-      await _client.rpc('create_expense', params: {'p_school_id': school, 'p_category': result['category'], 'p_description': result['description'], 'p_amount_pkr': result['amount_pkr'], 'p_expense_date': DateTime.now().toIso8601String().substring(0,10), 'p_payment_method': result['payment_method'], 'p_reference': result['reference'], 'p_idempotency_key': result['idempotency_key']});
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Expense saved to Supabase.')));
-    } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Save could not be confirmed. Refresh before retrying to avoid duplicates.')));
-    } finally { if (mounted) await _load(); }
+      final saved = await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => _ExpenseEditor(
+          schoolId: _schoolId!,
+          userId: _userId!,
+          categories: _categories,
+        ),
+      );
+
+      if (!mounted) return;
+
+      if (saved == true) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Expense recorded successfully.')),
+        );
+      }
+
+      await _load();
+    } finally {
+      if (mounted) {
+        setState(() => _openingEditor = false);
+      }
+    }
   }
+
+  void _changeMonth(int offset) {
+    setState(() {
+      _month = DateTime(_month.year, _month.month + offset);
+
+      _allMonths = false;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
-    final total = _rows.fold<int>(0, (sum, r) => sum + (r['amount_pkr'] as num).toInt());
-    return SchoolPage(title: 'Expenses', action: IconButton(onPressed: _busy ? null : _add, icon: const Icon(Icons.add)), child: PageContent(title: 'School expenses', subtitle: 'Supabase records · Online', children: [
-      if (_busy) const LinearProgressIndicator(),
-      if (_error != null) Text(_error!),
-      TextButton.icon(onPressed: _busy ? null : _load, icon: const Icon(Icons.refresh), label: const Text('Refresh')),
-      MetricTile(label: 'Recorded expenses', value: 'PKR $total', note: '${_rows.length} transactions loaded', accent: SchoolColors.blue),
-      const SizedBox(height: 16),
-      if (!_busy && _error == null && _rows.isEmpty) const Text('No cloud expenses yet.'),
-      for (final r in _rows) Card(child: ListTile(title: Text(r['description'].toString()), subtitle: Text('${r['category']} · ${r['expense_date']} · ${r['payment_method']}'), trailing: Text('PKR ${r['amount_pkr']}'))),
-    ]));
+    final rows = _visibleRows;
+
+    final total = rows.fold<int>(
+      0,
+      (sum, row) => sum + (row['amount_pkr'] as num).toInt(),
+    );
+
+    final now = _today();
+
+    final isCurrentMonth = _month.year == now.year && _month.month == now.month;
+
+    final canAdd = !_loading && !_openingEditor && _schoolId != null;
+
+    return SchoolPage(
+      title: 'Expenses',
+      leading: const BackButton(),
+      child: PageContent(
+        title: 'School Expenses',
+        subtitle: 'Manage and track school expenditure',
+        children: [
+          if (_loading) const LinearProgressIndicator(),
+
+          if (_error != null)
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  children: [
+                    Text(_error!),
+                    TextButton(onPressed: _load, child: const Text('Retry')),
+                  ],
+                ),
+              ),
+            ),
+
+          if (!_loading && _error == null)
+            MetricTile(
+              label: 'Filtered expenses',
+              value: _pkr(total),
+              note: '${rows.length} transactions',
+              accent: SchoolColors.blue,
+            ),
+
+          const SizedBox(height: 16),
+
+          FilledButton.icon(
+            onPressed: canAdd ? _addExpense : null,
+            icon: const Icon(Icons.add),
+            label: const Text('Record Expense'),
+          ),
+
+          const SizedBox(height: 16),
+
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      IconButton(
+                        onPressed: _loading ? null : () => _changeMonth(-1),
+                        icon: const Icon(Icons.chevron_left),
+                      ),
+                      Expanded(
+                        child: Text(
+                          _allMonths
+                              ? 'All months'
+                              : DateFormat('MMMM yyyy').format(_month),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: _loading || isCurrentMonth
+                            ? null
+                            : () => _changeMonth(1),
+                        icon: const Icon(Icons.chevron_right),
+                      ),
+                    ],
+                  ),
+
+                  FilterChip(
+                    label: const Text('Show all months'),
+                    selected: _allMonths,
+                    onSelected: (value) {
+                      setState(() => _allMonths = value);
+                    },
+                  ),
+
+                  const SizedBox(height: 12),
+
+                  DropdownButton<String>(
+                    isExpanded: true,
+                    value: _selectedCategory,
+                    hint: const Text('All categories'),
+                    items: [
+                      const DropdownMenuItem<String>(
+                        value: null,
+                        child: Text('All categories'),
+                      ),
+                      for (final category in _categories)
+                        DropdownMenuItem(
+                          value: category,
+                          child: Text(category),
+                        ),
+                    ],
+                    onChanged: (value) {
+                      setState(() {
+                        _selectedCategory = value;
+                      });
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 16),
+
+          SectionHeading(
+            'Expense history',
+            trailing: IconButton(
+              tooltip: 'Refresh expenses',
+              onPressed: _loading ? null : _load,
+              icon: const Icon(Icons.refresh),
+            ),
+          ),
+
+          if (!_loading && _error == null && rows.isEmpty)
+            const Card(
+              child: Padding(
+                padding: EdgeInsets.all(24),
+                child: Center(child: Text('No matching expenses found.')),
+              ),
+            ),
+
+          if (!_loading && _error == null)
+            for (final row in rows)
+              Card(
+                child: Column(
+                  children: [
+                    ListTile(
+                      leading: const CircleAvatar(
+                        child: Icon(Icons.receipt_long_outlined),
+                      ),
+                      title: Text(row['category'].toString()),
+                      subtitle: Text(
+                        '${row['description']}\n'
+                        '${row['expense_date']} · '
+                        '${row['payment_method']}',
+                      ),
+                      isThreeLine: true,
+                      trailing: Text(
+                        _pkr(row['amount_pkr'] as num),
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                    const Divider(height: 1),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton.icon(
+                          icon: const Icon(Icons.receipt_long_outlined),
+                          label: const Text('Manage Receipts'),
+                          onPressed: _schoolId == null || _userId == null
+                              ? null
+                              : () {
+                                  showDialog(
+                                    context: context,
+                                    barrierDismissible: false,
+                                    builder: (_) => ExpenseReceiptsDialog(
+                                      schoolId: _schoolId!,
+                                      expenseId: row['id'].toString(),
+                                      userId: _userId!,
+                                    ),
+                                  );
+                                },
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ExpenseEditor extends StatefulWidget {
+  const _ExpenseEditor({
+    required this.schoolId,
+    required this.userId,
+    required this.categories,
+  });
+
+  final String schoolId;
+  final String userId;
+  final List<String> categories;
+
+  @override
+  State<_ExpenseEditor> createState() => _ExpenseEditorState();
+}
+
+class _ExpenseEditorState extends State<_ExpenseEditor> {
+  final _form = GlobalKey<FormState>();
+
+  final _description = TextEditingController();
+  final _amount = TextEditingController();
+  final _reference = TextEditingController();
+  final _customCategory = TextEditingController();
+
+  final _operationKey = const Uuid().v4();
+
+  static const _customOption = '__custom_category__';
+
+  String _category = 'Salary Expense';
+  String? _selectedAccountId;
+
+  DateTime _expenseDate = _today();
+
+  bool _saving = false;
+  bool _attempted = false;
+
+  String? _error;
+
+  @override
+  void dispose() {
+    _description.dispose();
+    _amount.dispose();
+    _reference.dispose();
+    _customCategory.dispose();
+
+    super.dispose();
+  }
+
+  Future<void> _pickDate() async {
+    final date = await showDatePicker(
+      context: context,
+      initialDate: _expenseDate,
+      firstDate: DateTime(2000),
+      lastDate: _today(),
+    );
+
+    if (date != null && mounted) {
+      setState(() => _expenseDate = date);
+    }
+  }
+
+  Future<void> _save() async {
+    if (_saving || !(_form.currentState?.validate() ?? false)) {
+      return;
+    }
+
+    String category = _category == _customOption
+        ? _customCategory.text.trim()
+        : _category;
+
+    for (final existing in widget.categories) {
+      if (existing.toLowerCase() == category.toLowerCase()) {
+        category = existing;
+        break;
+      }
+    }
+
+    final amount = int.parse(_amount.text.trim());
+
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+
+    try {
+      _selectedAccountId ??= await FinancialAccountPicker.select(
+        context,
+        title: 'Select Paying Account',
+        amount: amount,
+        isDebit: true,
+      );
+
+      if (_selectedAccountId == null || !mounted) {
+        return;
+      }
+
+      final client = SupabaseService.client;
+
+      final school = await Get.find<AuthController>().getActiveSchoolId();
+
+      if (client.auth.currentUser?.id != widget.userId ||
+          school != widget.schoolId) {
+        throw StateError('School account changed.');
+      }
+
+      if (!mounted) return;
+
+      setState(() {
+        _attempted = true;
+      });
+
+      await client.rpc(
+        'create_expense_v2',
+        params: {
+          'p_school_id': widget.schoolId,
+          'p_account_id': _selectedAccountId,
+          'p_category': category,
+          'p_description': _description.text.trim(),
+          'p_amount_pkr': amount,
+          'p_expense_date': _dateKey(_expenseDate),
+          'p_reference': _reference.text.trim().isEmpty
+              ? null
+              : _reference.text.trim(),
+          'p_idempotency_key': _operationKey,
+        },
+      );
+
+      if (mounted) {
+        Navigator.pop(context, true);
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _error =
+              'Expense could not be confirmed. '
+              'Check account balance and transaction history '
+              'before retrying.';
+          if (!_attempted) {
+            _selectedAccountId = null;
+          }
+        });
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _saving = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: !_saving && !_attempted,
+      child: AlertDialog(
+        title: const Text('Record Expense'),
+
+        content: SizedBox(
+          width: 420,
+          child: SingleChildScrollView(
+            child: Form(
+              key: _form,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  DropdownButtonFormField<String>(
+                    initialValue: _category,
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Expense category',
+                    ),
+                    items: [
+                      for (final category in widget.categories)
+                        if (category != _customOption)
+                          DropdownMenuItem(
+                            value: category,
+                            child: Text(category),
+                          ),
+
+                      const DropdownMenuItem(
+                        value: _customOption,
+                        child: Text('+ Custom category'),
+                      ),
+                    ],
+                    onChanged: _attempted
+                        ? null
+                        : (value) {
+                            setState(() {
+                              _category = value!;
+                            });
+                          },
+                  ),
+
+                  if (_category == _customOption) ...[
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      enabled: !_attempted,
+                      controller: _customCategory,
+                      maxLength: 80,
+                      decoration: const InputDecoration(
+                        labelText: 'New category name',
+                      ),
+                      validator: (value) => (value ?? '').trim().isEmpty
+                          ? 'Enter a category'
+                          : null,
+                    ),
+                  ],
+
+                  const SizedBox(height: 12),
+
+                  TextFormField(
+                    enabled: !_attempted,
+                    controller: _description,
+                    maxLength: 250,
+                    decoration: const InputDecoration(
+                      labelText: 'Expense description',
+                    ),
+                    validator: (value) => (value ?? '').trim().isEmpty
+                        ? 'Enter the expense description'
+                        : null,
+                  ),
+
+                  TextFormField(
+                    enabled: !_attempted,
+                    controller: _amount,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [
+                      FilteringTextInputFormatter.digitsOnly,
+                      LengthLimitingTextInputFormatter(15),
+                    ],
+                    decoration: const InputDecoration(
+                      labelText: 'Amount',
+                      prefixText: 'Rs. ',
+                    ),
+                    validator: (value) {
+                      final amount = int.tryParse(value ?? '');
+
+                      if (amount == null || amount <= 0) {
+                        return 'Enter a positive amount';
+                      }
+
+                      return null;
+                    },
+                  ),
+
+                  const SizedBox(height: 12),
+
+                  OutlinedButton.icon(
+                    onPressed: _attempted ? null : _pickDate,
+                    icon: const Icon(Icons.calendar_month),
+                    label: Text(DateFormat('dd MMM yyyy').format(_expenseDate)),
+                  ),
+
+                  const SizedBox(height: 12),
+
+                  const ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(
+                      Icons.account_balance_wallet_outlined,
+                      color: SchoolColors.blue,
+                    ),
+                    title: Text('Payment account'),
+                    subtitle: Text(
+                      'Select the paying account when saving this expense.',
+                    ),
+                  ),
+
+                  const SizedBox(height: 12),
+
+                  TextFormField(
+                    enabled: !_attempted,
+                    controller: _reference,
+                    maxLength: 120,
+                    decoration: const InputDecoration(
+                      labelText: 'Reference (optional)',
+                    ),
+                  ),
+
+                  if (_error != null)
+                    Text(_error!, style: const TextStyle(color: Colors.red)),
+
+                  if (_saving) const LinearProgressIndicator(),
+                ],
+              ),
+            ),
+          ),
+        ),
+
+        actions: [
+          TextButton(
+            onPressed: _saving ? null : () => Navigator.pop(context, false),
+            child: Text(_attempted ? 'Close and refresh' : 'Cancel'),
+          ),
+
+          FilledButton(
+            onPressed: _saving ? null : _save,
+            child: Text(
+              _saving
+                  ? 'Saving...'
+                  : _attempted
+                  ? 'Retry'
+                  : 'Save Expense',
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

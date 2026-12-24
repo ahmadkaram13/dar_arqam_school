@@ -1,3 +1,4 @@
+import '../services/financial_account_picker.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -268,7 +269,7 @@ class _FeesScreenState extends State<FeesScreen> {
         context: context,
         builder: (dialogContext) => AlertDialog(
           title: const Text('Mark fee as paid'),
-          content: Text('Confirm cash received from ${record.student.name}: ${SchoolFinance.pkr(record.balance)}. This records the full outstanding payment and creates a receipt.'),
+          content: Text('Confirm payment received from ${record.student.name}: ${SchoolFinance.pkr(record.balance)}. This records the full outstanding payment and creates a receipt.'),
           actions: [
             TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
             FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Confirm payment')),
@@ -289,9 +290,18 @@ class _FeesScreenState extends State<FeesScreen> {
     setState(() => _saving = true);
 
     try {
+      final accountId = await FinancialAccountPicker.select(
+        context,
+        title: 'Select Receiving Account',
+        amount: amount,
+      );
+
+      if (accountId == null || !mounted) return;
+
       await SchoolFinance.recordPayment(
         invoice: record.invoice!,
         amount: amount,
+        accountId: accountId,
       );
 
       _message(
@@ -452,7 +462,7 @@ class _FeesScreenState extends State<FeesScreen> {
                           Navigator.pushNamed(context, '/cash-receipts');
                         },
                         icon: const Icon(Icons.history_rounded),
-                        label: const Text('Cash receipts'),
+                        label: const Text('Payment receipts'),
                       ),
                     ),
 

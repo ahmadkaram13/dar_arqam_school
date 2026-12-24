@@ -1,9 +1,14 @@
+import 'screens/fund_statement_screen.dart';
+import 'screens/account_reconciliation_screen.dart';
+import 'screens/financial_accounts_screen.dart';
+
 import 'package:flutter/material.dart';
 import 'package:hive_ce_flutter/hive_ce_flutter.dart';
 import 'package:get/get.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'services/local_access.dart';
+import 'services/school_access.dart';
 import 'screens/expenses_screen.dart';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -32,6 +37,7 @@ import 'screens/staff_management_screen.dart';
 import 'screens/class_management_screen.dart';
 import 'screens/student_promotion_screen.dart';
 import 'screens/academic_sessions_screen.dart';
+import 'screens/financial_audit_logs_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -132,68 +138,87 @@ class DarArqamApp extends StatelessWidget {
 
         // Owner and Admin
         '/home': (context) => const RoleGuard(
-          allowedRoles: {'owner', 'admin'},
+          allowedRoles: SchoolAccess.adminRoles,
           child: HomeScreen(),
         ),
 
+        '/financial-audit-logs': (context) => const RoleGuard(
+          allowedRoles: SchoolAccess.adminRoles,
+          child: FinancialAuditLogsScreen(),
+        ),
         '/academic-sessions': (context) => const RoleGuard(
-          allowedRoles: {'owner', 'admin'},
+          allowedRoles: SchoolAccess.adminRoles,
           child: AcademicSessionsScreen(),
         ),
         '/student-promotion': (context) => const RoleGuard(
-          allowedRoles: {'owner', 'admin'},
+          allowedRoles: SchoolAccess.adminRoles,
           child: StudentPromotionScreen(),
         ),
         '/classes': (context) => const RoleGuard(
-          allowedRoles: {'owner', 'admin'},
+          allowedRoles: SchoolAccess.adminRoles,
           child: ClassManagementScreen(),
         ),
 
         '/staff': (context) => const RoleGuard(
-          allowedRoles: {'owner', 'admin'},
+          allowedRoles: SchoolAccess.adminRoles,
           child: StaffManagementScreen(),
         ),
 
         // Students
         '/students': (context) => const RoleGuard(
-          allowedRoles: {'owner', 'admin', 'teacher'},
+          allowedRoles: SchoolAccess.studentRecordRoles,
           child: StudentManagementScreen(),
         ),
 
         // Attendance
         '/attendance': (context) => const RoleGuard(
-          allowedRoles: {'owner', 'admin', 'teacher'},
+          allowedRoles: SchoolAccess.studentRecordRoles,
           child: AttendanceScreen(),
         ),
 
         // Fees and accounts
         '/fees': (context) => const RoleGuard(
-          allowedRoles: {'owner', 'admin', 'accountant'},
+          allowedRoles: SchoolAccess.financeRoles,
           child: FeesScreen(),
         ),
 
         '/cash-receipts': (context) => const RoleGuard(
-          allowedRoles: {'owner', 'admin', 'accountant'},
+          allowedRoles: SchoolAccess.financeRoles,
           child: CashReceiptsScreen(),
         ),
 
         '/defaulters': (context) => const RoleGuard(
-          allowedRoles: {'owner', 'admin', 'accountant'},
+          allowedRoles: SchoolAccess.financeRoles,
           child: DefaulterListScreen(),
         ),
 
+        '/financial-accounts': (context) => RoleGuard(
+          allowedRoles: SchoolAccess.financeRoles,
+          child: FinancialAccountsScreen(),
+        ),
+
+        '/account-reconciliation': (context) => RoleGuard(
+          allowedRoles: SchoolAccess.financeRoles,
+          child: AccountReconciliationScreen(),
+        ),
+
+        '/fund-statements': (context) => const RoleGuard(
+          allowedRoles: SchoolAccess.financeRoles,
+          child: FundStatementScreen(),
+        ),
+
         '/expenses': (context) => const RoleGuard(
-          allowedRoles: {'owner', 'admin', 'accountant'},
+          allowedRoles: SchoolAccess.financeRoles,
           child: ExpensesScreen(),
         ),
 
         '/add-expense': (context) => const RoleGuard(
-          allowedRoles: {'owner', 'admin', 'accountant'},
+          allowedRoles: SchoolAccess.financeRoles,
           child: ExpensesScreen(),
         ),
 
         '/reports': (context) => const RoleGuard(
-          allowedRoles: {'owner', 'admin', 'accountant'},
+          allowedRoles: SchoolAccess.financeRoles,
           child: ReportsScreen(),
         ),
       },
@@ -232,6 +257,8 @@ class _RoleGuardState extends State<RoleGuard> {
         final session = Supabase.instance.client.auth.currentSession;
 
         if (session == null) {
+          _loadedUserId = null;
+          _roleFuture = null;
           return const LoginScreen();
         }
 
@@ -249,7 +276,7 @@ class _RoleGuardState extends State<RoleGuard> {
         return FutureBuilder<String?>(
           future: _roleFuture,
           builder: (context, roleSnapshot) {
-            if (roleSnapshot.connectionState == ConnectionState.waiting) {
+            if (roleSnapshot.connectionState != ConnectionState.done) {
               return const Scaffold(
                 body: Center(child: CircularProgressIndicator()),
               );
@@ -285,7 +312,7 @@ class _RoleGuardState extends State<RoleGuard> {
             }
 
             if (widget.allowedRoles.contains(role)) {
-              return widget.child;
+              return SchoolRoleScope(role: role, child: widget.child);
             }
 
             return const Scaffold(

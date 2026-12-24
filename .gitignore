@@ -62,3 +62,12 @@ app.*.map.json
 .claude/
 /android/android/
 /skills-lock.json
+
+# Private database scripts and local patch files
+*.sql
+*.patch
+.firebaserc
+firebase.json
+firestore.rules
+**/google-services.json
+**/GoogleService-Info.plist

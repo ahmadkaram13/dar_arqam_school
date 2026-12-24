@@ -1,4 +1,3 @@
-
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -6,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'login_screen.dart';
 import '../services/local_access.dart';
+import '../services/school_access.dart';
 import 'email_verification_screen.dart';
 import 'student_dashboard_screen.dart';
 import 'home_screen.dart';
@@ -26,19 +26,18 @@ class _AuthGateState extends State<AuthGate> {
   void initState() {
     super.initState();
 
-    _authSubscription =
-        Supabase.instance.client.auth.onAuthStateChange.listen((data) {
-          if (data.event == AuthChangeEvent.passwordRecovery) {
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (!mounted) return;
+    _authSubscription = Supabase.instance.client.auth.onAuthStateChange.listen((
+      data,
+    ) {
+      if (data.event == AuthChangeEvent.passwordRecovery) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
 
-              Navigator.of(context).pushNamedAndRemoveUntil(
-                '/update-password',
-                    (route) => false,
-              );
-            });
-          }
+          Navigator.of(context)
+              .pushNamedAndRemoveUntil('/update-password', (route) => false);
         });
+      }
+    });
   }
 
   @override
@@ -68,7 +67,10 @@ class _AuthGateState extends State<AuthGate> {
         return const StudentDashboardScreen();
 
       default:
-        return const _MembershipBlocked(message: 'No active school membership. Contact your school administrator.');
+        return const _MembershipBlocked(
+          message:
+              'No active school membership. Contact your school administrator.',
+        );
     }
   }
 
@@ -99,17 +101,24 @@ class _AuthGateState extends State<AuthGate> {
           builder: (context, roleSnapshot) {
             if (roleSnapshot.connectionState == ConnectionState.waiting) {
               return const Scaffold(
-                body: Center(
-                  child: CircularProgressIndicator(),
-                ),
+                body: Center(child: CircularProgressIndicator()),
               );
             }
 
             if (roleSnapshot.hasError) {
-              return _MembershipBlocked(message: 'Unable to verify school access. Check your connection and retry.', retry: () => setState(() {}));
+              return _MembershipBlocked(
+                message: 'Unable to verify school access. Check your connection and retry.',
+                retry: () => setState(() {}),
+              );
             }
 
-            return _screenForRole(roleSnapshot.data);
+            final role = roleSnapshot.data;
+
+            if (role == null) {
+              return _screenForRole(null);
+            }
+
+            return SchoolRoleScope(role: role, child: _screenForRole(role));
           },
         );
       },
@@ -144,9 +153,7 @@ class ProtectedStudentScreen extends StatelessWidget {
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Scaffold(
-            body: Center(
-              child: CircularProgressIndicator(),
-            ),
+            body: Center(child: CircularProgressIndicator()),
           );
         }
 
@@ -178,14 +185,26 @@ class _MembershipBlocked extends StatelessWidget {
   final VoidCallback? retry;
   @override
   Widget build(BuildContext context) => Scaffold(
-    body: Center(child: Padding(padding: const EdgeInsets.all(24), child:
-      Column(mainAxisSize: MainAxisSize.min, children: [
-        Text(message, textAlign: TextAlign.center),
-        if (retry != null) TextButton(onPressed: retry, child: const Text('Retry')),
-        TextButton(onPressed: () async {
-          await Supabase.instance.client.auth.signOut();
-          if (context.mounted) Navigator.pushNamedAndRemoveUntil(context, '/', (_) => false);
-        }, child: const Text('Sign out')),
-      ]))),
+    body: Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(message, textAlign: TextAlign.center),
+            if (retry != null)
+              TextButton(onPressed: retry, child: const Text('Retry')),
+            TextButton(
+              onPressed: () async {
+                await Supabase.instance.client.auth.signOut();
+                if (context.mounted)
+                  Navigator.pushNamedAndRemoveUntil(context, '/', (_) => false);
+              },
+              child: const Text('Sign out'),
+            ),
+          ],
+        ),
+      ),
+    ),
   );
 }

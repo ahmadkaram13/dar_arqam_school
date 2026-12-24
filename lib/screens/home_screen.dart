@@ -1,3 +1,5 @@
+import 'dashboard_funds_summary.dart';
+
 import 'package:flutter/material.dart';
 
 import 'school_shell.dart';
@@ -189,6 +191,9 @@ class HomeScreen extends StatelessWidget {
 
                         const SizedBox(height: 23),
 
+                        const DashboardFundsSummary(),
+                        const SizedBox(height: 23),
+
                         SectionHeading(
                           'Go to',
                           trailing: TextButton(
@@ -259,6 +264,33 @@ class HomeScreen extends StatelessWidget {
                           detail: 'View and add staff records',
                           onTap: () => Navigator.pushNamed(context, '/staff'),
                         ),
+                        _QuickLink(
+                          icon: Icons.history_rounded,
+                          title: 'Financial Audit Logs',
+                          detail: 'Review financial transactions and changes',
+                          onTap: () => Navigator.pushNamed(
+                            context,
+                            '/financial-audit-logs',
+                          ),
+                        ),
+                        _QuickLink(
+                          icon: Icons.account_balance_outlined,
+                          title: 'Cash & Bank Accounts',
+                          detail: 'Manage cash, banks and digital balances',
+                          onTap: () => Navigator.pushNamed(
+                            context,
+                            '/financial-accounts',
+                          ),
+                        ),
+                        _QuickLink(
+                          icon: Icons.receipt_long_outlined,
+                          title: 'Account Statements',
+                          detail:
+                              'Transaction history, transfers and PDF reports',
+                          onTap: () =>
+                              Navigator.pushNamed(context, '/fund-statements'),
+                        ),
+
                         _QuickLink(
                           icon: Icons.warning_amber_outlined,
                           title: 'Fee defaulters',

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../services/supabase_service.dart';
+import '../services/school_access.dart';
 
 import 'school_theme.dart';
 import 'school_shell.dart';
@@ -586,7 +587,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
               onPressed: () {
                 Navigator.pushNamedAndRemoveUntil(
                   context,
-                  '/home',
+                  SchoolAccess.landingPath(SchoolRoleScope.roleOf(context)),
                   (route) => false,
                 );
               },

@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 
 import 'school_theme.dart';
+
 import 'package:get/get.dart';
+
 import '../controllers/auth_controller.dart';
+import '../services/school_access.dart';
 
 class SchoolPage extends StatelessWidget {
   const SchoolPage({
@@ -42,23 +45,24 @@ class SchoolPage extends StatelessWidget {
     Icons.insert_chart_outlined_rounded,
   ];
 
-  int _selectedIndex(BuildContext context) {
-    final currentRoute = ModalRoute.of(context)?.settings.name;
-
-    if (currentRoute == null) return 0;
-
-    final index = _paths.indexWhere(
-          (path) =>
-      currentRoute == path ||
-          (path != '/home' && currentRoute.startsWith('$path/')),
-    );
-
-    return index < 0 ? 0 : index;
-  }
-
   @override
   Widget build(BuildContext context) {
-    final selected = _selectedIndex(context);
+    final role = SchoolRoleScope.roleOf(context);
+
+    final destinations = [
+      for (var i = 0; i < _paths.length; i++)
+        if (SchoolAccess.canOpen(role, _paths[i])) i,
+    ];
+
+    final route = ModalRoute.of(context)?.settings.name;
+
+    final currentRoute = route == '/' || route == null
+        ? SchoolAccess.landingPath(role)
+        : route;
+
+    final selected = destinations.indexWhere(
+      (index) => currentRoute == _paths[index],
+    );
 
     return Scaffold(
       backgroundColor: SchoolColors.paper,
@@ -110,14 +114,24 @@ class SchoolPage extends StatelessWidget {
         ),
         actions: [
           ?action,
-          IconButton(tooltip: 'Sign out', icon: const Icon(Icons.logout), onPressed: () async {
-            try {
-              await Get.find<AuthController>().logout();
-              if (context.mounted) Navigator.pushNamedAndRemoveUntil(context, '/', (_) => false);
-            } catch (_) {
-              if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Sign out failed. Try again.')));
-            }
-          }),
+          IconButton(
+            tooltip: 'Sign out',
+            icon: const Icon(Icons.logout),
+            onPressed: () async {
+              try {
+                await Get.find<AuthController>().logout();
+                if (context.mounted)
+                  Navigator.pushNamedAndRemoveUntil(context, '/', (_) => false);
+              } catch (_) {
+                if (context.mounted)
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Sign out failed. Try again.'),
+                    ),
+                  );
+              }
+            },
+          ),
           const SizedBox(width: 10),
         ],
       ),
@@ -125,25 +139,29 @@ class SchoolPage extends StatelessWidget {
         label: title,
         child: SafeArea(child: child),
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: selected,
-        onDestinationSelected: (index) {
-          if (index == selected) return;
+      bottomNavigationBar: destinations.length < 2
+          ? null
+          : NavigationBar(
+              selectedIndex: selected < 0 ? 0 : selected,
+              onDestinationSelected: (index) {
+                final path = _paths[destinations[index]];
 
-          Navigator.pushNamedAndRemoveUntil(
-            context,
-            _paths[index],
-                (route) => route.settings.name == '/',
-          );
-        },
-        destinations: List.generate(
-          _labels.length,
-              (index) => NavigationDestination(
-            icon: Icon(_icons[index]),
-            label: _labels[index],
-          ),
-        ),
-      ),
+                if (currentRoute == path) return;
+
+                Navigator.pushNamedAndRemoveUntil(
+                  context,
+                  path,
+                  (route) => route.settings.name == '/',
+                );
+              },
+              destinations: [
+                for (final index in destinations)
+                  NavigationDestination(
+                    icon: Icon(_icons[index]),
+                    label: _labels[index],
+                  ),
+              ],
+            ),
     );
   }
 }
