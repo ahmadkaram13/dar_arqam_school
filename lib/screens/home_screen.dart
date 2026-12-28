@@ -1,6 +1,7 @@
+import 'design_foundation.dart';
 import 'dashboard_funds_summary.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'school_shell.dart';
 import 'school_theme.dart';
@@ -99,48 +100,41 @@ class HomeScreen extends StatelessWidget {
                       subtitle:
                           '${MaterialLocalizations.of(context).formatMediumDate(today)} · Campus overview',
                       children: [
-                        Container(
-                          padding: const EdgeInsets.all(19),
-                          decoration: BoxDecoration(
-                            color: SchoolColors.ink,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: const Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'SCHOOL OVERVIEW',
-                                style: TextStyle(
-                                  color: SchoolColors.gold,
-                                  letterSpacing: 1.2,
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 11,
-                                ),
+                        SchoolEntrance(
+                          child: Container(
+                            padding: const EdgeInsets.all(22),
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(
+                                colors: [Color(0xFF10294D), Color(0xFF19599A)],
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
                               ),
-                              SizedBox(height: 11),
-                              Text(
-                                'A good day to learn.',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 23,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              SizedBox(height: 6),
-                              Text(
-                                'Your school at a glance, with the essentials close at hand.',
-                                style: TextStyle(
-                                  color: Color(0xFFD4DCE0),
-                                  fontSize: 13,
-                                ),
-                              ),
-                            ],
+                              borderRadius: BorderRadius.circular(22),
+                            ),
+                            child: Row(children: [
+                              Expanded(child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text('CAMPUS OVERVIEW', style: TextStyle(
+                                    color: SchoolColors.gold, letterSpacing: 1.4,
+                                    fontWeight: FontWeight.w800, fontSize: 11,
+                                  )),
+                                  const SizedBox(height: 9),
+                                  Text('${students.length} students', style: const TextStyle(
+                                    color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800,
+                                  )),
+                                  Text('Across $classes classes',
+                                      style: const TextStyle(color: Color(0xFFDEECFF))),
+                                ],
+                              )),
+                              const Icon(Icons.school_rounded, size: 52, color: SchoolColors.gold),
+                            ]),
                           ),
                         ),
 
                         const SizedBox(height: 22),
 
-                        const SectionHeading('Today at school'),
+                        const SchoolEntrance(delay: 90, child: SectionHeading('Today at school')),
 
                         Row(
                           children: [
@@ -300,10 +294,10 @@ class HomeScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 17),
 
-                        const Text(
+                        Text(
                           'Figures are calculated from saved Local records. Fee totals relate to invoices for the current billing month.',
                           style: TextStyle(
-                            color: SchoolColors.muted,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                             fontSize: 11,
                           ),
                         ),
@@ -322,7 +316,7 @@ class HomeScreen extends StatelessWidget {
   Widget _loadingPage() {
     return const SchoolPage(
       title: 'Overview',
-      child: Center(child: CircularProgressIndicator()),
+      child: SchoolSkeleton(),
     );
   }
 
@@ -354,14 +348,8 @@ class _QuickLink extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    return SchoolActionCard(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(8),
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 13),
-        decoration: const BoxDecoration(
-          border: Border(bottom: BorderSide(color: SchoolColors.line)),
-        ),
         child: Row(
           children: [
             Container(
@@ -371,7 +359,7 @@ class _QuickLink extends StatelessWidget {
                 color: SchoolColors.gold.withValues(alpha: .15),
                 borderRadius: BorderRadius.circular(7),
               ),
-              child: Icon(icon, color: SchoolColors.blue, size: 20),
+              child: Icon(icon, color: Theme.of(context).colorScheme.primary, size: 20),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -380,26 +368,25 @@ class _QuickLink extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w700,
-                      color: SchoolColors.ink,
+                      color: Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
                   const SizedBox(height: 3),
                   Text(
                     detail,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: SchoolColors.muted,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right, color: SchoolColors.muted),
+            Icon(Icons.chevron_right, color: Theme.of(context).colorScheme.onSurfaceVariant),
           ],
         ),
-      ),
     );
   }
 }

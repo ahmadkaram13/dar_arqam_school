@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 
 import '../controllers/auth_controller.dart';
@@ -41,7 +41,7 @@ class _DashboardFundsSummaryState extends State<DashboardFundsSummary> {
 
     final schoolId = await Get.find<AuthController>().getActiveSchoolId();
 
-    if (schoolId == null || schoolId.isEmpty) {
+    if (schoolId.isEmpty) {
       throw StateError('School unavailable.');
     }
 

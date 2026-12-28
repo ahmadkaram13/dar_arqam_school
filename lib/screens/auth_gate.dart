@@ -1,9 +1,10 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'login_screen.dart';
+import 'design_foundation.dart';
 import '../services/local_access.dart';
 import '../services/school_access.dart';
 import 'email_verification_screen.dart';
@@ -118,7 +119,13 @@ class _AuthGateState extends State<AuthGate> {
               return _screenForRole(null);
             }
 
-            return SchoolRoleScope(role: role, child: _screenForRole(role));
+            final screen = _screenForRole(role);
+            return SchoolRoleScope(
+              role: role,
+              child: screen is _MembershipBlocked
+                  ? screen
+                  : AccessEntrance(key: ValueKey(user.id), child: screen),
+            );
           },
         );
       },
@@ -197,8 +204,9 @@ class _MembershipBlocked extends StatelessWidget {
             TextButton(
               onPressed: () async {
                 await Supabase.instance.client.auth.signOut();
-                if (context.mounted)
+                if (context.mounted) {
                   Navigator.pushNamedAndRemoveUntil(context, '/', (_) => false);
+                }
               },
               child: const Text('Sign out'),
             ),

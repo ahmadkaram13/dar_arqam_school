@@ -1,10 +1,11 @@
 import 'fund_transfer_dialog.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
 import '../controllers/auth_controller.dart';
 import '../services/supabase_service.dart';
@@ -25,6 +26,8 @@ class _FinancialAccountsScreenState extends State<FinancialAccountsScreen> {
   final _client = SupabaseService.client;
 
   List<Map<String, dynamic>> _accounts = [];
+
+  List<Map<String, dynamic>> _inactive = [];
 
   bool _loading = true;
   bool _locked = true;
@@ -119,7 +122,6 @@ class _FinancialAccountsScreenState extends State<FinancialAccountsScreen> {
               'total_credit_pkr,total_debit_pkr,is_active',
             )
             .eq('school_id', school)
-            .eq('is_active', true)
             .order('account_kind')
             .order('account_name')
             .order('account_id')
@@ -133,7 +135,8 @@ class _FinancialAccountsScreenState extends State<FinancialAccountsScreen> {
       }
 
       setState(() {
-        _accounts = accounts;
+        _accounts = accounts.where((a) => a['is_active'] == true).toList();
+        _inactive = accounts.where((a) => a['is_active'] == false).toList();
         _schoolId = school;
         _userId = user.id;
         _locked = settings?['tracking_started_at'] != null;
@@ -142,6 +145,7 @@ class _FinancialAccountsScreenState extends State<FinancialAccountsScreen> {
       if (mounted) {
         setState(() {
           _accounts = [];
+          _inactive = [];
           _schoolId = null;
           _userId = null;
           _locked = true;
@@ -158,7 +162,6 @@ class _FinancialAccountsScreenState extends State<FinancialAccountsScreen> {
   Future<void> _openEditor({Map<String, dynamic>? existing}) async {
     if (_editing ||
         _loading ||
-        _locked ||
         _schoolId == null ||
         _userId == null) {
       return;
@@ -180,7 +183,8 @@ class _FinancialAccountsScreenState extends State<FinancialAccountsScreen> {
           schoolId: _schoolId!,
           userId: _userId!,
           existing: existing,
-          accounts: _accounts,
+          tracking: _locked,
+          accounts: [..._accounts, ..._inactive],
         ),
       );
 
@@ -199,6 +203,225 @@ class _FinancialAccountsScreenState extends State<FinancialAccountsScreen> {
       if (mounted) {
         setState(() => _editing = false);
       }
+    }
+  }
+
+  bool get _admin => SchoolAccess.adminRoles.contains(SchoolRoleScope.roleOf(context));
+
+  Future<void> _changeStatus(Map<String, dynamic> row) async {
+    if (!_admin || _editing || _loading || !_locked || _schoolId == null) return;
+    final active = row['is_active'] == true;
+    final label = active ? 'Deactivate' : 'Reactivate';
+    final messenger = ScaffoldMessenger.of(context);
+    if (active && (_accounts.length < 2 || row['current_balance_pkr'] != 0)) {
+      messenger.showSnackBar(const SnackBar(
+        content: Text('Keep one other account active and transfer any remaining funds first.'),
+      ));
+      return;
+    }
+    setState(() => _editing = true);
+    try {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text('$label ${row['account_name']}?'),
+          content: Text(active
+              ? 'The account will disappear from transaction choices. Its statement and history will remain available.'
+              : 'The account will be available for new transactions. No opening funds will be added.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(label)),
+          ],
+        ),
+      );
+      if (ok != true || !mounted) return;
+      final school = await Get.find<AuthController>().getActiveSchoolId();
+      if (!mounted || school != _schoolId || _client.auth.currentUser?.id != _userId) return;
+      await _client.rpc('manage_tracked_account_v1', params: {
+        'p_school': school,
+        'p_account': row['id'],
+        'p_action': active ? 'deactivate' : 'reactivate',
+        'p_expected_name': row['account_name'],
+        'p_request': const Uuid().v4(),
+      });
+      if (mounted) {
+        messenger.showSnackBar(SnackBar(content: Text(active ? 'Account deactivated.' : 'Account reactivated.')));
+      }
+    } on PostgrestException catch (e) {
+      if (mounted) {
+        messenger.showSnackBar(SnackBar(content: Text(e.code == 'P0001' ? e.message : 'Unable to change account status.')));
+      }
+    } catch (_) {
+      if (mounted) {
+        messenger.showSnackBar(const SnackBar(content: Text('Refresh accounts to verify status.')));
+      }
+    } finally {
+      if (mounted) {
+        await _loadAccounts();
+        if (mounted) setState(() => _editing = false);
+      }
+    }
+  }
+
+  Future<void> _history() async {
+    if (!_admin || _editing || _loading || _schoolId == null) return;
+    setState(() => _editing = true);
+    try {
+      final result = await _client.rpc('tracked_account_history_v1', params: {'p_school': _schoolId});
+      if (!mounted || _client.auth.currentUser?.id != _userId) return;
+      final rows = List<Map<String, dynamic>>.from(result as List);
+      const actions = {
+        'create': 'Created',
+        'rename': 'Renamed',
+        'deactivate': 'Deactivated',
+        'reactivate': 'Reactivated',
+      };
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Recent account changes'),
+          content: SizedBox(
+            width: 460,
+            height: MediaQuery.sizeOf(ctx).height * .5,
+            child: rows.isEmpty
+                ? const Text('No changes recorded since this update.')
+                : ListView.builder(
+                    itemCount: rows.length,
+                    itemBuilder: (_, index) {
+                      final r = rows[index];
+                      final time = DateTime.parse(r['occurred_at'] as String)
+                          .toUtc().add(const Duration(hours: 5));
+                      return ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text("${actions[r['action']]} • ${r['new_name']}"),
+                        subtitle: Text([
+                          if (r['action'] == 'rename') "Previous name: ${r['old_name']}",
+                          if (r['amount_pkr'] != null)
+                            "Opening credit: ${_money((r['amount_pkr'] as num).toInt())}",
+                          "${DateFormat('dd MMM yyyy, HH:mm').format(time)} PKT",
+                          "User ID: ${r['actor']}",
+                        ].join('\n')),
+                      );
+                    },
+                  ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
+          ],
+        ),
+      );
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not load account history.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _editing = false);
+    }
+  }
+
+  Future<void> _activateTracking() async {
+    final school = _schoolId;
+    final user = _userId;
+    if (_loading || _editing || _locked || school == null || user == null ||
+        _accounts.isEmpty || !SchoolAccess.adminRoles.contains(SchoolRoleScope.roleOf(context))) {
+      return;
+    }
+    final snapshot = {
+      for (final row in _accounts)
+        row['id'].toString(): {
+          'name': row['account_name'],
+          'kind': row['account_kind'],
+          'opening': (row['opening_balance_pkr'] as num).toInt(),
+        },
+    };
+    setState(() => _editing = true);
+    try {
+      var verified = false;
+      final confirmed = await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, change) => AlertDialog(
+            scrollable: true,
+            title: const Text('Review opening balances'),
+            content: SizedBox(
+              width: 460,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final row in _accounts)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(row['account_name'].toString()),
+                      subtitle: Text(accountTypes[row['account_kind']] ?? 'Account'),
+                      trailing: Text(_money((row['opening_balance_pkr'] as num).toInt())),
+                    ),
+                  const Divider(),
+                  Text('Total opening balance  ${_money(_grandTotal)}',
+                      style: Theme.of(ctx).textTheme.titleMedium),
+                  const SizedBox(height: 12),
+                  const Text('Verify the actual funds held in each account now. '
+                      'Past receipts and expenses will not be posted again.'),
+                  const SizedBox(height: 12),
+                  const Text('Activation locks existing opening balances. '
+                      'Additional accounts can be created later. '
+                      'This does not enable automatic billing.'),
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    value: verified,
+                    title: const Text('I verified all accounts and opening balances.'),
+                    onChanged: (v) => change(() => verified = v == true),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Back'),
+              ),
+              FilledButton(
+                onPressed: verified ? () => Navigator.pop(ctx, true) : null,
+                child: const Text('Activate tracking'),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (!mounted || confirmed != true) return;
+      final current = await Get.find<AuthController>().getActiveSchoolId();
+      if (!mounted) return;
+      if (current != school || _client.auth.currentUser?.id != user) {
+        throw StateError('Account changed');
+      }
+      await _client.rpc('activate_school_funds_v1', params: {
+        'p_school_id': school,
+        'p_expected_accounts': snapshot,
+        'p_confirm': true,
+      });
+      if (!mounted) return;
+      await _loadAccounts();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(_locked && _error == null
+            ? 'Financial tracking active. Return to the transaction and retry.'
+            : 'Refresh accounts to verify tracking status.'),
+      ));
+    } catch (_) {
+      if (!mounted) return;
+      await _loadAccounts();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(_locked && _error == null
+            ? 'Financial tracking is already active.'
+            : 'Could not confirm activation. Check admin access and review the refreshed balances.'),
+      ));
+    } finally {
+      if (mounted) setState(() => _editing = false);
     }
   }
 
@@ -289,7 +512,6 @@ class _FinancialAccountsScreenState extends State<FinancialAccountsScreen> {
 
     final canManage =
         SchoolAccess.adminRoles.contains(role) &&
-        !_locked &&
         !_loading &&
         !_editing &&
         _error == null;
@@ -441,23 +663,30 @@ class _FinancialAccountsScreenState extends State<FinancialAccountsScreen> {
                 subtitle: Text(
                   _locked
                       ? 'Balances include recorded ledger transactions.'
-                      : 'These figures represent opening balances only.',
+                      : 'Add all accounts and verify opening balances. '
+                        'An owner or admin must activate financial tracking.',
                 ),
               ),
             ),
 
             const SizedBox(height: 16),
 
-            SizedBox(
-              height: 52,
-              child: OutlinedButton.icon(
-                onPressed: _loading || _editing ? null : _openTransfer,
+            if (canManage && !_locked && _accounts.isNotEmpty) ...[
+              FilledButton.icon(
+                onPressed: _activateTracking,
+                icon: const Icon(Icons.verified_outlined),
+                label: const Text('Activate financial tracking'),
+              ),
+              const SizedBox(height: 12),
+            ],
+            if (_locked) ...[
+              OutlinedButton.icon(
+                onPressed: _editing ? null : _openTransfer,
                 icon: const Icon(Icons.swap_horiz_rounded),
                 label: const Text('Transfer Funds'),
               ),
-            ),
-
-            const SizedBox(height: 12),
+              const SizedBox(height: 12),
+            ],
 
             if (canManage)
               SizedBox(
@@ -470,6 +699,26 @@ class _FinancialAccountsScreenState extends State<FinancialAccountsScreen> {
               ),
 
             const SizedBox(height: 20),
+
+            if (canManage && _locked)
+              OutlinedButton.icon(
+                onPressed: _history,
+                icon: const Icon(Icons.history),
+                label: const Text('Account history'),
+              ),
+            if (_locked)
+              Wrap(
+                children: [
+                  TextButton(
+                    onPressed: () => Navigator.pushNamed(context, '/fund-statements'),
+                    child: const Text('Fund statements'),
+                  ),
+                  TextButton(
+                    onPressed: () => Navigator.pushNamed(context, '/account-reconciliation'),
+                    child: const Text('Reconciliation'),
+                  ),
+                ],
+              ),
 
             SectionHeading('Financial accounts (${_accounts.length})'),
 
@@ -508,15 +757,44 @@ class _FinancialAccountsScreenState extends State<FinancialAccountsScreen> {
 
                   isThreeLine: true,
 
-                  trailing: canManage
-                      ? IconButton(
-                          tooltip: 'Edit account',
-                          icon: const Icon(Icons.edit_outlined),
-                          onPressed: () => _openEditor(existing: account),
-                        )
-                      : null,
+                  trailing: !canManage
+                      ? null
+                      : !_locked
+                          ? IconButton(
+                              tooltip: 'Edit account',
+                              icon: const Icon(Icons.edit_outlined),
+                              onPressed: () => _openEditor(existing: account),
+                            )
+                          : PopupMenuButton<String>(
+                              tooltip: 'Manage account',
+                              onSelected: (action) {
+                                if (action == 'rename') {
+                                  _openEditor(existing: account);
+                                } else {
+                                  _changeStatus(account);
+                                }
+                              },
+                              itemBuilder: (_) => const [
+                                PopupMenuItem(value: 'rename', child: Text('Rename')),
+                                PopupMenuItem(value: 'deactivate', child: Text('Deactivate')),
+                              ],
+                            ),
                 ),
               ),
+            if (_locked && _admin && _inactive.isNotEmpty) ...[
+              SectionHeading('Inactive accounts (${_inactive.length})'),
+              for (final account in _inactive)
+                Card(
+                  child: ListTile(
+                    title: Text(account['account_name'].toString()),
+                    subtitle: Text(accountTypes[account['account_kind']] ?? 'Inactive'),
+                    trailing: TextButton(
+                      onPressed: canManage ? () => _changeStatus(account) : null,
+                      child: const Text('Reactivate'),
+                    ),
+                  ),
+                ),
+            ],
           ],
         ],
       ),
@@ -529,12 +807,14 @@ class _FinancialAccountEditor extends StatefulWidget {
     required this.schoolId,
     required this.userId,
     required this.accounts,
+    required this.tracking,
     this.existing,
   });
 
   final String schoolId;
   final String userId;
 
+  final bool tracking;
   final List<Map<String, dynamic>> accounts;
   final Map<String, dynamic>? existing;
 
@@ -550,6 +830,8 @@ class _FinancialAccountEditorState extends State<_FinancialAccountEditor> {
   final _balance = TextEditingController();
 
   late final String _accountId;
+  final _requestId = const Uuid().v4();
+  bool get _rename => widget.tracking && widget.existing != null;
 
   String _type = 'bank';
 
@@ -605,19 +887,68 @@ class _FinancialAccountEditorState extends State<_FinancialAccountEditor> {
         throw StateError('Account changed.');
       }
 
-      await client.rpc(
-        'save_fund_account_v1',
-        params: {
-          'p_account_id': _accountId,
-          'p_school_id': widget.schoolId,
-          'p_account_name': name,
-          'p_account_kind': _type,
-          'p_opening_balance_pkr': balance,
-        },
-      );
+      if (widget.tracking) {
+        final creating = widget.existing == null;
+        if (creating && balance > 0) {
+          if (!mounted) return;
+          final confirmed = await showDialog<bool>(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              scrollable: true,
+              title: const Text('Confirm opening funds'),
+              content: Text([
+                'Create $name and record Rs. ${NumberFormat.decimalPattern('en').format(balance)} as an opening credit.',
+                'Use only funds not already recorded in another school account. For existing funds, start at zero and use Transfer Funds.',
+                if (_type == 'cash')
+                  'This opens today’s cash day with your verified count. The opening difference from zero is explained by the matching credit.',
+                'This entry stays in the ledger. You cannot edit the opening amount later.',
+              ].join('\n\n')),
+              actions: [
+                TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Back')),
+                FilledButton(
+                  onPressed: () => Navigator.pop(ctx, true),
+                  child: Text(_type == 'cash' ? 'Create and open day' : 'Create and credit'),
+                ),
+              ],
+            ),
+          );
+          if (confirmed != true || !mounted) return;
+        }
+        if (client.auth.currentUser?.id != widget.userId) {
+          throw StateError('Account changed.');
+        }
+        await client.rpc('manage_tracked_account_v1', params: {
+          'p_school': school,
+          'p_account': _accountId,
+          'p_request': _requestId,
+          'p_action': creating ? 'create' : 'rename',
+          'p_name': name,
+          'p_kind': _type,
+          'p_funds': creating ? balance : 0,
+          'p_open_cash': creating && _type == 'cash' && balance > 0,
+          if (!creating) 'p_expected_name': widget.existing!['account_name'],
+        });
+      } else {
+        await client.rpc(
+          'save_fund_account_v1',
+          params: {
+            'p_account_id': _accountId,
+            'p_school_id': widget.schoolId,
+            'p_account_name': name,
+            'p_account_kind': _type,
+            'p_opening_balance_pkr': balance,
+          },
+        );
+      }
 
       if (mounted) {
         Navigator.pop(context, true);
+      }
+    } on PostgrestException catch (e) {
+      if (mounted) {
+        setState(() {
+          _error = e.code == 'P0001' ? e.message : 'Unable to save. Refresh accounts and verify access.';
+        });
       }
     } catch (_) {
       if (mounted) {
@@ -643,7 +974,7 @@ class _FinancialAccountEditorState extends State<_FinancialAccountEditor> {
         title: Text(
           widget.existing == null
               ? 'Add Financial Account'
-              : 'Edit Financial Account',
+              : _rename ? 'Rename account' : 'Edit Financial Account',
         ),
 
         content: SizedBox(
@@ -657,7 +988,7 @@ class _FinancialAccountEditorState extends State<_FinancialAccountEditor> {
                 mainAxisSize: MainAxisSize.min,
 
                 children: [
-                  DropdownButtonFormField<String>(
+                  if (!_rename) DropdownButtonFormField<String>(
                     initialValue: _type,
 
                     isExpanded: true,
@@ -740,7 +1071,7 @@ class _FinancialAccountEditorState extends State<_FinancialAccountEditor> {
 
                   const SizedBox(height: 12),
 
-                  TextFormField(
+                  if (!_rename) TextFormField(
                     controller: _balance,
                     enabled: !_saving,
 
@@ -751,8 +1082,8 @@ class _FinancialAccountEditorState extends State<_FinancialAccountEditor> {
                       LengthLimitingTextInputFormatter(15),
                     ],
 
-                    decoration: const InputDecoration(
-                      labelText: 'Opening balance',
+                    decoration: InputDecoration(
+                      labelText: widget.tracking ? 'Opening funds' : 'Opening balance',
                       prefixText: 'Rs. ',
                     ),
 
@@ -769,10 +1100,13 @@ class _FinancialAccountEditorState extends State<_FinancialAccountEditor> {
 
                   const SizedBox(height: 16),
 
-                  const Text(
-                    'Enter the verified opening balance '
-                    'in whole Pakistani rupees.',
-                    style: TextStyle(color: SchoolColors.muted, fontSize: 12),
+                  Text(
+                    _rename
+                        ? 'Only the name will change. Balances and transaction history are preserved.'
+                        : widget.tracking
+                            ? 'Enter only new funds in PKR. Enter zero to transfer money from another school account later.'
+                            : 'Enter the verified opening balance in whole Pakistani rupees.',
+                    style: const TextStyle(color: SchoolColors.muted, fontSize: 12),
                   ),
 
                   if (_error != null) ...[

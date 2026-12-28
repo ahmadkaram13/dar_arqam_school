@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:uuid/uuid.dart';
@@ -97,10 +97,11 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
       await route.completed;
       if (saved == true && mounted) {
         await _load();
-        if (mounted && _error == null)
+        if (mounted && _error == null) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('Staff record saved successfully.')),
           );
+        }
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -391,8 +392,9 @@ class _StaffEditorState extends State<_StaffEditor> {
     if (v.length < 2 ||
         v.length > 120 ||
         !letters.hasMatch(v) ||
-        !namePattern.hasMatch(v))
+        !namePattern.hasMatch(v)) {
       return 'Enter a valid name (2–120 letters and name punctuation)';
+    }
     return null;
   }
 
@@ -401,8 +403,9 @@ class _StaffEditorState extends State<_StaffEditor> {
     if (v.length < 2 ||
         v.length > 120 ||
         !letters.hasMatch(v) ||
-        RegExp(r'[\x00-\x1F\x7F]').hasMatch(v))
+        RegExp(r'[\x00-\x1F\x7F]').hasMatch(v)) {
       return 'Enter a valid designation (2–120 characters)';
+    }
     return null;
   }
 
@@ -424,8 +427,9 @@ class _StaffEditorState extends State<_StaffEditor> {
       caseSensitive: false,
     ).hasMatch(role.text);
     if (v.isEmpty && !teaching) return null;
-    if (v.length < 2 || v.length > 150)
+    if (v.length < 2 || v.length > 150) {
       return 'Enter a qualification (2–150 characters)';
+    }
     return null;
   }
 

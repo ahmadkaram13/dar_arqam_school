@@ -71,3 +71,15 @@ firebase.json
 firestore.rules
 **/google-services.json
 **/GoogleService-Info.plist
+
+# Local release binaries and generated environments
+*.apk
+*.aab
+*.ipa
+*.orig
+*.tmp
+**/.gradle/
+**/.cxx/
+**/Flutter/Generated.xcconfig
+**/Flutter/flutter_export_environment.sh
+**/GeneratedPluginRegistrant.java

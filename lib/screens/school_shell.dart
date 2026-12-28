@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'campus_hub.dart';
+import 'design_foundation.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'school_theme.dart';
 
@@ -65,11 +67,11 @@ class SchoolPage extends StatelessWidget {
     );
 
     return Scaffold(
-      backgroundColor: SchoolColors.paper,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         leading: leading,
         titleSpacing: 20,
-        title: Row(
+        title: FittedBox(fit: BoxFit.scaleDown, child: Row(mainAxisSize: MainAxisSize.min,
           children: [
             Container(
               width: 34,
@@ -89,10 +91,10 @@ class SchoolPage extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 10),
-            const Column(
+            Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                const Text(
                   'DAR-E-ARQAM',
                   style: TextStyle(
                     fontSize: 12,
@@ -105,14 +107,16 @@ class SchoolPage extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 9,
                     letterSpacing: 1.1,
-                    color: SchoolColors.muted,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
               ],
             ),
           ],
-        ),
+        )),
         actions: [
+          const CampusBell(),
+          const AppearanceMenu(),
           ?action,
           IconButton(
             tooltip: 'Sign out',
@@ -120,15 +124,17 @@ class SchoolPage extends StatelessWidget {
             onPressed: () async {
               try {
                 await Get.find<AuthController>().logout();
-                if (context.mounted)
+                if (context.mounted) {
                   Navigator.pushNamedAndRemoveUntil(context, '/', (_) => false);
+                }
               } catch (_) {
-                if (context.mounted)
+                if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
                       content: Text('Sign out failed. Try again.'),
                     ),
                   );
+                }
               }
             },
           ),

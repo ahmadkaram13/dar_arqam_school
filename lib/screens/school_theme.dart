@@ -1,5 +1,6 @@
+import 'design_foundation.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class SchoolColors {
   static const ink = Color(0xFF17345C);
@@ -14,108 +15,103 @@ class SchoolColors {
   static const amber = Color(0xFFB67A08);
 }
 
-final schoolTheme = ThemeData(
-  useMaterial3: true,
-  scaffoldBackgroundColor: SchoolColors.paper,
-  colorScheme: ColorScheme.fromSeed(
+final schoolTheme = _theme(Brightness.light);
+final schoolDarkTheme = _theme(Brightness.dark);
+
+ThemeData _theme(Brightness brightness) {
+  final dark = brightness == Brightness.dark;
+  final scheme = ColorScheme.fromSeed(
     seedColor: SchoolColors.blue,
-    primary: SchoolColors.blue,
-    secondary: SchoolColors.gold,
-    surface: SchoolColors.white,
-  ),
-  appBarTheme: const AppBarTheme(
-    backgroundColor: SchoolColors.paper,
-    surfaceTintColor: Colors.transparent,
-    elevation: 0,
-    toolbarHeight: 68,
-  ),
-  navigationBarTheme: NavigationBarThemeData(
-    backgroundColor: SchoolColors.white,
-    indicatorColor: const Color(0xFFFFE9A6),
-    height: 68,
-    labelTextStyle: WidgetStateProperty.resolveWith((states) {
-      return TextStyle(
-        fontSize: 10,
-        fontWeight: states.contains(WidgetState.selected)
-            ? FontWeight.w700
-            : FontWeight.w500,
-        color: states.contains(WidgetState.selected)
-            ? SchoolColors.ink
-            : SchoolColors.muted,
-      );
+    brightness: brightness,
+    primary: dark ? const Color(0xFFA9CDFF) : SchoolColors.blue,
+    onPrimary: dark ? const Color(0xFF092D55) : Colors.white,
+    secondary: dark ? SchoolColors.gold : const Color(0xFF745100),
+    onSecondary: dark ? SchoolColors.ink : Colors.white,
+    surface: dark ? const Color(0xFF172436) : Colors.white,
+    onSurface: dark ? const Color(0xFFEDF3FF) : SchoolColors.ink,
+    onSurfaceVariant: dark ? const Color(0xFFB7C7DD) : const Color(0xFF485D76),
+    outlineVariant: dark ? const Color(0xFF384C64) : SchoolColors.line,
+  );
+  final canvas = dark ? const Color(0xFF0C1625) : SchoolColors.paper;
+  final base = ThemeData(useMaterial3: true, colorScheme: scheme);
+  final text = base.textTheme;
+  final border = OutlineInputBorder(
+    borderRadius: BorderRadius.circular(12),
+    borderSide: BorderSide(color: scheme.outline),
+  );
+  final action = ButtonStyle(
+    minimumSize: const WidgetStatePropertyAll(Size(64, 48)),
+    shape: WidgetStatePropertyAll(
+      RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+    ),
+    textStyle: const WidgetStatePropertyAll(TextStyle(
+      fontSize: 14, fontWeight: FontWeight.w700, letterSpacing: .1,
+    )),
+    animationDuration: const Duration(milliseconds: 110),
+    side: WidgetStateProperty.resolveWith<BorderSide?>((states) {
+      if (states.contains(WidgetState.focused)) {
+        return BorderSide(color: scheme.secondaryContainer, width: 2);
+      }
+      return null;
     }),
-  ),
-  textTheme: const TextTheme(
-    headlineMedium: TextStyle(
-      color: SchoolColors.ink,
-      fontSize: 29,
-      fontWeight: FontWeight.w700,
-      letterSpacing: -0.7,
+  );
+  final raised = action.copyWith(
+    shadowColor: WidgetStatePropertyAll(Colors.black.withValues(alpha: .48)),
+    elevation: WidgetStateProperty.resolveWith<double>((states) {
+      if (states.contains(WidgetState.disabled) ||
+          states.contains(WidgetState.pressed)) {
+        return 0;
+      }
+      return states.contains(WidgetState.hovered) ? 6 : 3;
+    }),
+  );
+  return ThemeData(
+    useMaterial3: true, colorScheme: scheme,
+    scaffoldBackgroundColor: canvas,
+    filledButtonTheme: FilledButtonThemeData(style: raised),
+    elevatedButtonTheme: ElevatedButtonThemeData(style: raised),
+    outlinedButtonTheme: OutlinedButtonThemeData(style: action),
+    textButtonTheme: TextButtonThemeData(style: action.copyWith(
+      minimumSize: const WidgetStatePropertyAll(Size(44, 44)),
+    )),
+    iconButtonTheme: IconButtonThemeData(style: ButtonStyle(
+      shape: WidgetStatePropertyAll(
+        RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+    )),
+    pageTransitionsTheme: PageTransitionsTheme(builders: {
+      for (final platform in TargetPlatform.values)
+        platform: const SchoolTransitions(),
+    }),
+    appBarTheme: AppBarTheme(
+      backgroundColor: canvas, foregroundColor: scheme.onSurface,
+      surfaceTintColor: Colors.transparent, elevation: 0, toolbarHeight: 68,
     ),
-    headlineSmall: TextStyle(
-      color: SchoolColors.ink,
-      fontSize: 23,
-      fontWeight: FontWeight.w700,
-      letterSpacing: -0.4,
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: scheme.surface,
+      indicatorColor: scheme.secondaryContainer,
+      height: 72,
     ),
-    titleLarge: TextStyle(
-      color: SchoolColors.ink,
-      fontSize: 18,
-      fontWeight: FontWeight.w700,
+    textTheme: text.copyWith(
+      headlineSmall: text.headlineSmall?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -.5),
+      titleLarge: text.titleLarge?.copyWith(fontSize: 19, fontWeight: FontWeight.w700),
+      titleMedium: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+      bodyMedium: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
     ),
-    titleMedium: TextStyle(
-      color: SchoolColors.ink,
-      fontSize: 15,
-      fontWeight: FontWeight.w700,
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true, fillColor: scheme.surface, border: border, enabledBorder: border,
+      focusedBorder: border.copyWith(borderSide: BorderSide(color: scheme.primary, width: 2)),
     ),
-    bodyLarge: TextStyle(
-      color: SchoolColors.ink,
-      fontSize: 15,
-    ),
-    bodyMedium: TextStyle(
-      color: SchoolColors.muted,
-      fontSize: 13,
-    ),
-  ),
-  inputDecorationTheme: InputDecorationTheme(
-    filled: true,
-    fillColor: SchoolColors.white,
-    hintStyle: const TextStyle(color: SchoolColors.muted),
-    contentPadding: const EdgeInsets.symmetric(
-      horizontal: 15,
-      vertical: 13,
-    ),
-    border: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(8),
-      borderSide: const BorderSide(color: SchoolColors.line),
-    ),
-    enabledBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(8),
-      borderSide: const BorderSide(color: SchoolColors.line),
-    ),
-    focusedBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(8),
-      borderSide: const BorderSide(
-        color: SchoolColors.blue,
-        width: 1.3,
+    cardTheme: CardThemeData(
+      color: scheme.surface, elevation: 0, margin: const EdgeInsets.symmetric(vertical: 4),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: scheme.outlineVariant),
       ),
     ),
-  ),
-  cardTheme: CardThemeData(
-    color: SchoolColors.white,
-    elevation: 0,
-    margin: EdgeInsets.zero,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(16),
-      side: const BorderSide(color: SchoolColors.line),
-    ),
-  ),
-  dividerTheme: const DividerThemeData(
-    color: SchoolColors.line,
-    thickness: 1,
-    space: 1,
-  ),
-);
+    dividerTheme: DividerThemeData(color: scheme.outlineVariant, thickness: 1, space: 1),
+  );
+}
 
 class PageContent extends StatelessWidget {
   const PageContent({
@@ -134,9 +130,18 @@ class PageContent extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
       children: [
-        Text(
-          title,
-          style: Theme.of(context).textTheme.headlineSmall,
+        SchoolEntrance(
+          child: Row(children: [
+            Container(
+              width: 5, height: 26,
+              decoration: BoxDecoration(
+                color: SchoolColors.gold,
+                borderRadius: BorderRadius.circular(4),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(child: Text(title, style: Theme.of(context).textTheme.headlineSmall)),
+          ]),
         ),
         if (subtitle != null) ...[
           const SizedBox(height: 5),
@@ -244,28 +249,28 @@ class MetricTile extends StatelessWidget {
             const SizedBox(height: 13),
             Text(
               label.toUpperCase(),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 10,
                 letterSpacing: 0.9,
-                color: SchoolColors.muted,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
                 fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(height: 5),
             Text(
               value,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 23,
                 fontWeight: FontWeight.w700,
-                color: SchoolColors.ink,
+                color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
             const SizedBox(height: 2),
             Text(
               note,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11,
-                color: SchoolColors.muted,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
           ],
@@ -286,22 +291,22 @@ class SchoolStatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(17),
-    decoration: BoxDecoration(color: SchoolColors.white,
+    decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface,
       borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: SchoolColors.line)),
+      border: Border.all(color: Theme.of(context).colorScheme.outlineVariant)),
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [Expanded(child: Text(title, maxLines: 2,
-        style: const TextStyle(color: SchoolColors.muted, fontSize: 12,
+        style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12,
           fontWeight: FontWeight.w600))),
         Container(padding: const EdgeInsets.all(8), decoration: BoxDecoration(
           color: color.withValues(alpha: .10), borderRadius: BorderRadius.circular(10)),
           child: Icon(icon, color: color, size: 19))]),
       const SizedBox(height: 8),
       FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
-        child: Text(value, style: const TextStyle(color: SchoolColors.ink,
+        child: Text(value, style: TextStyle(color: Theme.of(context).colorScheme.onSurface,
           fontSize: 25, fontWeight: FontWeight.w800))),
       if (note.isNotEmpty) ...[const SizedBox(height: 3),
-        Text(note, maxLines: 2, style: const TextStyle(color: SchoolColors.muted, fontSize: 11))],
+        Text(note, maxLines: 2, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 11))],
     ]),
   );
 }

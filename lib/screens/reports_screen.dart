@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'school_records.dart';
 import 'school_finance.dart';
@@ -242,8 +242,8 @@ class _MonthlyFinanceReportState extends State<_MonthlyFinanceReport> {
   Future<List<int>> _load() async {
     final school=await SchoolClasses.school();
     final client=SupabaseService.client;
-    final start=SchoolFinance.monthKey(widget.month)+'-01';
-    final end=SchoolFinance.monthKey(DateTime(widget.month.year,widget.month.month+1))+'-01';
+    final start = '${SchoolFinance.monthKey(widget.month)}-01';
+    final end = '${SchoolFinance.monthKey(DateTime(widget.month.year,widget.month.month+1))}-01';
     final invoices=await client.from('fee_invoices').select('amount_due_pkr,paid_pkr').eq('school_id',school).eq('billing_month',start);
     final expenses=await client.from('expenses').select('amount_pkr').eq('school_id',school).gte('expense_date',start).lt('expense_date',end);
     int billed=0,paid=0,spent=0;

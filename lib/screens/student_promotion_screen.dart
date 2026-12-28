@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 
 import '../controllers/auth_controller.dart';
@@ -150,8 +150,9 @@ class _StudentPromotionScreenState extends State<StudentPromotionScreen> {
         ),
       ]);
       if (!mounted) return;
-      if (school != await _schoolId())
+      if (school != await _schoolId()) {
         throw StateError('School changed. Reopen this page.');
+      }
       if (!mounted) return;
       setState(() {
         _school = school;
@@ -173,8 +174,9 @@ class _StudentPromotionScreenState extends State<StudentPromotionScreen> {
             .where((r) => r['is_active'] == true)
             .map((r) => _text(r, 'id'))
             .firstOrNull;
-        if (!_priorSessions.any((r) => r['id'] == _sourceSession))
+        if (!_priorSessions.any((r) => r['id'] == _sourceSession)) {
           _sourceSession = null;
+        }
         if (!_classes.any((r) => r['id'] == _sourceClass)) _sourceClass = null;
         if (!_classes.any((r) => r['id'] == _targetClass)) _targetClass = null;
       });
@@ -186,8 +188,9 @@ class _StudentPromotionScreenState extends State<StudentPromotionScreen> {
   }
 
   void _notify(String text) {
-    if (mounted)
+    if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+    }
   }
 
   Future<void> _promote() async {
@@ -197,8 +200,9 @@ class _StudentPromotionScreenState extends State<StudentPromotionScreen> {
         _sourceSession == null ||
         _targetSession == null ||
         _sourceClass == null ||
-        _targetClass == null)
+        _targetClass == null) {
       return;
+    }
     final ids = <String, int>{
       for (final r in _eligible)
         if (_selected.contains(_text(r, 'id')))
@@ -231,8 +235,9 @@ class _StudentPromotionScreenState extends State<StudentPromotionScreen> {
     if (approved != true || !mounted) return;
     setState(() => _saving = true);
     try {
-      if (_school != await _schoolId())
+      if (_school != await _schoolId()) {
         throw StateError('School changed. Reopen this page.');
+      }
       final result = await SupabaseService.client.rpc(
         'promote_students_v6',
         params: {
@@ -306,8 +311,9 @@ class _StudentPromotionScreenState extends State<StudentPromotionScreen> {
     }
     setState(() => _saving = true);
     try {
-      if (_school != await _schoolId())
+      if (_school != await _schoolId()) {
         throw StateError('School changed. Reopen this page.');
+      }
       await SupabaseService.client.rpc(
         'reverse_promotion_v6',
         params: {

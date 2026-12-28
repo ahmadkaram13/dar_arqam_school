@@ -1,8 +1,9 @@
+import 'screens/design_foundation.dart';
 import 'screens/fund_statement_screen.dart';
 import 'screens/account_reconciliation_screen.dart';
 import 'screens/financial_accounts_screen.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:hive_ce_flutter/hive_ce_flutter.dart';
 import 'package:get/get.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -56,6 +57,11 @@ Future<void> main() async {
   try {
     // Initialize existing Hive database.
     await Hive.initFlutter();
+    try {
+      await restoreSchoolMode();
+    } catch (_) {
+      debugPrint('Appearance storage unavailable. Using system theme.');
+    }
 
     await Hive.openBox('local_students');
     await Hive.openBox('local_attendance');
@@ -114,7 +120,13 @@ class DarArqamApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GetMaterialApp(
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: schoolMode,
+      builder: (context, mode, _) => MaterialApp(
+      themeMode: mode,
+      darkTheme: schoolDarkTheme,
+      themeAnimationDuration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero : const Duration(milliseconds: 180),
       debugShowCheckedModeBanner: false,
       title: 'Dar-e-Arqam School Management System',
       theme: schoolTheme,
@@ -222,6 +234,7 @@ class DarArqamApp extends StatelessWidget {
           child: ReportsScreen(),
         ),
       },
+      ),
     );
   }
 }

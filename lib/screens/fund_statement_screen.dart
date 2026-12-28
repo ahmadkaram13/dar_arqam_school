@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
@@ -121,7 +121,7 @@ class _FundStatementScreenState extends State<FundStatementScreen> {
 
       final schoolId = await Get.find<AuthController>().getActiveSchoolId();
 
-      if (schoolId == null || schoolId.isEmpty) {
+      if (schoolId.isEmpty) {
         throw StateError('School unavailable.');
       }
 

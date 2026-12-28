@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../services/supabase_service.dart';
@@ -77,10 +77,11 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
     try {
       classes = await SchoolClasses.load();
     } catch (error) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Unable to load classes: $error')),
         );
+      }
       return;
     }
     if (!mounted) return;
@@ -121,10 +122,11 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
         father.text = row['father_name']?.toString() ?? '';
         address.text = row['residential_address']?.toString() ?? '';
       } catch (error) {
-        if (mounted)
+        if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text('Unable to load contacts: $error')),
           );
+        }
         return;
       }
       if (!mounted) return;
@@ -386,7 +388,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
       try {
         await SchoolRecords.syncNow();
       } catch (error) {
-        if (mounted)
+        if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
@@ -394,6 +396,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
               ),
             ),
           );
+        }
         return;
       }
       if (!mounted) return;
@@ -417,10 +420,11 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
     _studentBusy = true;
     try {
       if (!await SchoolFinance.canManageFees()) {
-        if (mounted)
+        if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('Administrator access required')),
           );
+        }
         return;
       }
       if (!mounted) return;
@@ -459,8 +463,9 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
             ),
             FilledButton(
               onPressed: () {
-                if (key.currentState!.validate())
+                if (key.currentState!.validate()) {
                   Navigator.pop(ctx, reason.text.trim());
+                }
               },
               child: const Text('Archive'),
             ),
@@ -481,9 +486,10 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
       );
       await _refreshAfterArchive('Student archived');
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text('Unable to archive: $e')));
+      }
     } finally {
       _studentBusy = false;
     }
@@ -495,9 +501,10 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
     } catch (e) {
       message = '$message online; local refresh failed: $e';
     }
-    if (mounted)
+    if (mounted) {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(message)));
+    }
   }
 
   Future<void> _showArchived() async {
@@ -505,10 +512,11 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
     _studentBusy = true;
     try {
       if (!await SchoolFinance.canManageFees()) {
-        if (mounted)
+        if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('Administrator access required')),
           );
+        }
         return;
       }
       final school = await SchoolClasses.school();
@@ -520,10 +528,11 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
       );
       await _refreshAfterArchive('Student directory refreshed');
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text('Unable to open archive: $e')));
+      }
     } finally {
       _studentBusy = false;
     }
@@ -1002,11 +1011,12 @@ class _ArchivedStudentsScreenState extends State<_ArchivedStudentsScreen> {
   }
 
   Future<void> _load() async {
-    if (mounted)
+    if (mounted) {
       setState(() {
         busy = true;
         error = '';
       });
+    }
     try {
       final all = <Map<String, dynamic>>[];
       for (var start = 0; ; start += 100) {
@@ -1066,11 +1076,12 @@ class _ArchivedStudentsScreenState extends State<_ArchivedStudentsScreen> {
       );
       await _load();
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           error = '$e';
           busy = false;
         });
+      }
     }
   }
 

@@ -1,5 +1,6 @@
+import 'campus_hub.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 
 import '../controllers/auth_controller.dart';
@@ -81,6 +82,7 @@ class _StudentDashboardScreenState
         foregroundColor: Colors.white,
         automaticallyImplyLeading: false,
         actions: [
+          const CampusBell(),
           IconButton(
             tooltip: 'Logout',
             onPressed: isLoggingOut ? null : logout,

@@ -1,10 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 
 import '../controllers/auth_controller.dart';
 import 'supabase_service.dart';
 import 'paged_rows.dart';
+import 'school_access.dart';
 
 class FinancialAccountPicker {
   static Future<String?> select(
@@ -55,15 +56,40 @@ class FinancialAccountPicker {
       throw StateError('Account changed.');
     }
 
-    if (accounts.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Create a financial account first.',
-          ),
+    if (accounts.isEmpty || !active) {
+      final membership = await client
+          .from('school_memberships')
+          .select('role')
+          .eq('school_id', school)
+          .eq('user_id', userId)
+          .eq('status', 'active')
+          .maybeSingle();
+      if (!context.mounted || client.auth.currentUser?.id != userId) return null;
+      final admin = SchoolAccess.adminRoles.contains(membership?['role']);
+      final open = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(accounts.isEmpty ? 'No financial accounts' : 'Tracking is off'),
+          content: Text(admin
+              ? 'Add all accounts and verify opening balances in Cash & Bank Accounts. '
+                  'Activate financial tracking there, then retry this transaction.'
+              : 'Ask the school owner or admin to complete Cash & Bank Accounts setup.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Close'),
+            ),
+            if (admin)
+              FilledButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('Open accounts'),
+              ),
+          ],
         ),
       );
-
+      if (open == true && context.mounted && client.auth.currentUser?.id == userId) {
+        await Navigator.pushNamed(context, '/financial-accounts');
+      }
       return null;
     }
 
@@ -103,18 +129,6 @@ class FinancialAccountPicker {
 
                 const SizedBox(height: 16),
 
-                if (!active)
-                  const Padding(
-                    padding: EdgeInsets.only(bottom: 12),
-                    child: Text(
-                      'Setup mode: Opening balances only. '
-                      'Transactions are disabled until activation.',
-                      style: TextStyle(
-                        color: Colors.orange,
-                      ),
-                    ),
-                  ),
-
                 for (final account in accounts)
                   Builder(
                     builder: (context) {
@@ -131,7 +145,7 @@ class FinancialAccountPicker {
 
                       return Card(
                         child: ListTile(
-                          enabled: active && !insufficient,
+                          enabled: !insufficient,
 
                           leading: Icon(
                             kind == 'cash'
@@ -161,7 +175,7 @@ class FinancialAccountPicker {
                             Icons.chevron_right,
                           ),
 
-                          onTap: !active || insufficient
+                          onTap: insufficient
                               ? null
                               : () {
                                   Navigator.pop(

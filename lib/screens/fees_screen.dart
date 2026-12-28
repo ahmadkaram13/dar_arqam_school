@@ -1,12 +1,17 @@
 import '../services/financial_account_picker.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'school_shell.dart';
 import 'school_theme.dart';
 import 'school_records.dart';
 import 'school_finance.dart';
+import 'student_fee_ledger.dart';
+import 'fee_ledger_screen.dart';
+import 'monthly_billing_screen.dart';
+import 'fee_concession_dialog.dart';
+import 'recurring_concessions_screen.dart';
 
 class FeesScreen extends StatefulWidget {
   const FeesScreen({super.key});
@@ -16,7 +21,10 @@ class FeesScreen extends StatefulWidget {
 }
 
 class _FeeView {
-  const _FeeView(this.student, this.invoice);
+  const _FeeView(this.student, this.invoice, this.prior);
+
+  final int prior;
+  int get total => balance + prior;
 
   final SchoolStudent student;
   final SchoolInvoice? invoice;
@@ -32,7 +40,7 @@ class _FeeView {
 class _FeesScreenState extends State<FeesScreen> {
   final _searchController = TextEditingController();
 
-  final DateTime _currentMonth = DateTime.now();
+  final DateTime _currentMonth = DateTime.now().toUtc().add(const Duration(hours: 5));
 
   String _filter = 'All';
   bool _saving = false;
@@ -210,7 +218,10 @@ class _FeesScreenState extends State<FeesScreen> {
           const Text('Changes this invoice only. Monthly fee rates and payment history remain unchanged.'),
           const Divider(),
           const Text('Adjustment history',style:TextStyle(fontWeight:FontWeight.bold)),
-          if (history.isEmpty) const Text('No adjustments yet.'),
+          if (record.invoice!.recurringDiscount > 0)
+            Text('Recurring concession at issue • ${SchoolFinance.pkr(record.invoice!.recurringDiscount)}'),
+          if (history.isEmpty && record.invoice!.recurringDiscount == 0)
+            const Text('No adjustments yet.'),
           for (final row in history) ListTile(contentPadding: EdgeInsets.zero,title:Text('${row['category']} · ${SchoolFinance.pkr(row['delta_pkr'] as num)}'),subtitle:Text('${row['reason']}\n${row['created_at']}')),
         ])))),
         actions: [TextButton(onPressed: () => Navigator.pop(dialogContext,false),child:const Text('Cancel')), FilledButton(onPressed: () {if(form.currentState!.validate()) Navigator.pop(dialogContext,true);},child:const Text('Apply adjustment'))],
@@ -223,12 +234,135 @@ class _FeesScreenState extends State<FeesScreen> {
     finally { if(mounted) setState(() => _saving = false); }
   }
 
+  Future<void> _discount(_FeeView record) async {
+    final invoice = record.invoice;
+    if (_saving || invoice == null || invoice.balance <= 0) return;
+    setState(() => _saving = true);
+    try {
+      final history = await SchoolFinance.adjustments(invoice.id);
+      if (!mounted) return;
+      final previous = history.where((r) => r['category'] == 'Discount')
+          .fold<int>(invoice.recurringDiscount,
+              (n, r) => n - (r['delta_pkr'] as num).toInt());
+      final request = await showDialog<ConcessionRequest>(
+        context: context,
+        builder: (_) => FeeConcessionDialog(
+          invoice: invoice,
+          name: record.student.name,
+          previous: previous,
+        ),
+      );
+      if (!mounted || request == null) return;
+      var sibling = '';
+      if (request.sibling.isNotEmpty) {
+        final match = await SchoolFinance.siblingName(
+          invoice.studentId, request.sibling,
+        );
+        if (!mounted) return;
+        if (match == null) {
+          _message('Enter a different enrolled student’s admission number.');
+          return;
+        }
+        sibling = match;
+      }
+      final reason = [
+        request.type,
+        request.basis,
+        if (sibling.isNotEmpty) 'Sibling #${request.sibling}',
+      ].join(' • ');
+      final money = SchoolFinance.pkr;
+      final agreed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          scrollable: true,
+          title: const Text('Confirm discount'),
+          content: Text([
+            '${record.student.name} • ${invoice.studentId} • ${invoice.month}',
+            reason,
+            if (sibling.isNotEmpty)
+              'Confirm you verified that $sibling is this student’s sibling.',
+            if (previous > 0) 'Earlier discounts: ${money(previous)}',
+            'Additional discount: ${money(request.amount)}',
+            'Revised invoice: ${money(invoice.amountDue - request.amount)}',
+            'Paid: ${money(invoice.paid)}',
+            'Remaining: ${money(invoice.balance - request.amount)}',
+          ].join('\n\n')),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(sibling.isEmpty ? 'Apply discount' : 'Verified, apply'),
+            ),
+          ],
+        ),
+      );
+      if (!mounted || agreed != true) return;
+      if (sibling.isNotEmpty) {
+        final current = await SchoolFinance.siblingName(
+          invoice.studentId, request.sibling,
+        );
+        if (!mounted) return;
+        if (current != sibling) {
+          _message('Student details changed. Review the concession again.');
+          return;
+        }
+      }
+      await SchoolFinance.adjustInvoice(invoice, 'Discount', request.amount, reason);
+      _message('Discount applied. Check Adjust invoice for the history.');
+    } catch (_) {
+      _message('Could not verify the discount. Check invoice history before retrying.');
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
   Widget _feeActions(_FeeView record, {bool desktop = false}) {
     final actions = <Widget>[
+      TextButton.icon(
+        onPressed: _saving ? null : () {
+          Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => FeeLedgerScreen(student: record.student, month: _month),
+          ));
+        },
+        icon: const Icon(Icons.receipt_long_outlined),
+        label: const Text('Ledger'),
+      ),
     if (!desktop || !record.isPaid) _recordAction(record),
     FutureBuilder<bool>(future: _canManageFees, builder: (context, snapshot) => snapshot.data == true ? TextButton(onPressed: _saving ? null : () => _editMonthlyFee(record), child: const Text('Manage fee')) : const SizedBox.shrink()),
   ];
+    actions.add(FutureBuilder<bool>(
+      future: _canManageFees,
+      builder: (context, snapshot) => snapshot.data == true
+          ? TextButton(
+              onPressed: _saving ? null : () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => RecurringConcessionsScreen(
+                      admission: record.student.id,
+                      name: record.student.name,
+                    ),
+                  ),
+                );
+              },
+              child: const Text('Recurring concessions'),
+            )
+          : const SizedBox.shrink(),
+    ));
     if (record.isBilled) actions.add(FutureBuilder<bool>(future: _canManageFees, builder: (context, snapshot) => snapshot.data == true ? TextButton(onPressed: _saving ? null : () => _adjustInvoice(record), child: const Text('Adjust invoice')) : const SizedBox.shrink()));
+    if (record.isBilled && record.balance > 0) {
+      actions.add(FutureBuilder<bool>(
+        future: _canManageFees,
+        builder: (context, snapshot) => snapshot.data == true
+            ? TextButton(
+                onPressed: _saving ? null : () => _discount(record),
+                child: const Text('Discount'),
+              )
+            : const SizedBox.shrink(),
+      ));
+    }
     return desktop ? Row(mainAxisSize: MainAxisSize.min, children: actions) : Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: actions);
   }
 
@@ -237,7 +371,7 @@ class _FeesScreenState extends State<FeesScreen> {
 
     final confirmed = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
       title: const Text('Generate monthly invoice'),
-      content: Text('Generate the invoice for ${record.student.name} using the individual monthly fee, or the active class fee structure if no individual fee applies?'),
+      content: Text('Generate the invoice for ${record.student.name} using the individual monthly fee, or the active class fee structure if no individual fee applies? Any recurring concession for this month will be applied automatically.'),
       actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Generate'))],
     ));
     if (confirmed != true || !mounted) return;
@@ -268,8 +402,8 @@ class _FeesScreenState extends State<FeesScreen> {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
-          title: const Text('Mark fee as paid'),
-          content: Text('Confirm payment received from ${record.student.name}: ${SchoolFinance.pkr(record.balance)}. This records the full outstanding payment and creates a receipt.'),
+          title: const Text('Settle current month?'),
+          content: Text('Confirm payment received from ${record.student.name}: ${SchoolFinance.pkr(record.balance)}. This settles only the current month and creates a receipt.'),
           actions: [
             TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
             FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Confirm payment')),
@@ -279,7 +413,7 @@ class _FeesScreenState extends State<FeesScreen> {
       amount = confirmed == true ? record.balance : null;
     } else {
       amount = await _askAmount(
-        title: 'Record partial payment',
+        title: 'Partial payment for $_month',
         studentName: record.student.name,
         label: 'Payment amount (PKR)',
         maximum: record.balance,
@@ -335,7 +469,7 @@ class _FeesScreenState extends State<FeesScreen> {
           final students = studentSnapshot.data!;
 
           return StreamBuilder<List<SchoolInvoice>>(
-            stream: SchoolFinance.invoices(_month),
+            stream: SchoolFinance.invoices(_month, includePrior: true),
             builder: (context, invoiceSnapshot) {
               if (invoiceSnapshot.hasError) {
                 return _statusPage(
@@ -347,18 +481,17 @@ class _FeesScreenState extends State<FeesScreen> {
                 return _loading();
               }
 
-              final invoices = {
-                for (final invoice in invoiceSnapshot.data!)
-                  invoice.studentId: invoice,
-              };
-
-              final allRecords = [
-                for (final student in students)
-                  _FeeView(
-                    student,
-                    invoices[student.id],
-                  ),
-              ];
+              final grouped = <String, List<SchoolInvoice>>{};
+              for (final invoice in invoiceSnapshot.data!) {
+                (grouped[invoice.studentId] ??= []).add(invoice);
+              }
+              final allRecords = students.map((student) {
+                final ledger = StudentFeeLedger(
+                  student.id, _month, grouped[student.id] ?? const [],
+                );
+                return _FeeView(student, ledger.current, ledger.prior);
+              }).toList();
+              final arrears = allRecords.fold<int>(0, (n, r) => n + r.prior);
 
               final billed = allRecords.fold<int>(
                 0,
@@ -394,9 +527,9 @@ class _FeesScreenState extends State<FeesScreen> {
                     query.isEmpty || text.contains(query);
 
                 final matchesFilter = switch (_filter) {
-                  'Paid' => record.isPaid,
-                  'Due' =>
-                  record.isBilled && record.balance > 0,
+                  'Paid' => record.isPaid && record.prior == 0,
+                  'Due' => record.total > 0,
+                  'Prior dues' => record.prior > 0,
                   'Not billed' => !record.isBilled,
                   _ => true,
                 };
@@ -431,17 +564,17 @@ class _FeesScreenState extends State<FeesScreen> {
                             SizedBox(
                               width: width,
                               child: MetricTile(
-                                label: 'Outstanding',
+                                label: 'Total outstanding',
                                 value:
-                                SchoolFinance.pkr(outstanding),
-                                note: 'Unpaid invoice balances',
+                                SchoolFinance.pkr(outstanding + arrears),
+                                note: 'Prior dues ${SchoolFinance.pkr(arrears)}',
                                 accent: SchoolColors.red,
                               ),
                             ),
                             SizedBox(
                               width: width,
                               child: MetricTile(
-                                label: 'Fully paid',
+                                label: 'Paid this month',
                                 value:
                                 '$paidCount / $billedCount',
                                 note: 'Fully paid / billed students',
@@ -454,6 +587,29 @@ class _FeesScreenState extends State<FeesScreen> {
                     ),
 
                     const SizedBox(height: 22),
+
+                    FutureBuilder<bool>(
+                      future: _canManageFees,
+                      builder: (context, snapshot) {
+                        if (snapshot.data != true) {
+                          return const SizedBox.shrink();
+                        }
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 16),
+                          child: OutlinedButton.icon(
+                            icon: const Icon(Icons.calendar_month_outlined),
+                            label: const Text('Monthly billing'),
+                            onPressed: _saving ? null : () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => const MonthlyBillingScreen(),
+                                ),
+                              );
+                            },
+                          ),
+                        );
+                      },
+                    ),
 
                     SectionHeading(
                       'Student fee records',
@@ -485,6 +641,7 @@ class _FeesScreenState extends State<FeesScreen> {
                         for (final status in [
                           'All',
                           'Due',
+                          'Prior dues',
                           'Paid',
                           'Not billed',
                         ])
@@ -660,7 +817,7 @@ class _FeesScreenState extends State<FeesScreen> {
       children: [
         FilledButton(
           onPressed: _saving ? null : () => _recordPayment(record, full: true),
-          child: const Text('Mark as paid'),
+          child: const Text('Pay current month'),
         ),
         TextButton(
           onPressed: _saving ? null : () => _recordPayment(record),
@@ -683,8 +840,10 @@ class _FeesScreenState extends State<FeesScreen> {
             DataColumn(label: Text('Class')),
             DataColumn(label: Text('Billed')),
             DataColumn(label: Text('Paid')),
-            DataColumn(label: Text('Balance')),
-            DataColumn(label: Text('Status')),
+            DataColumn(label: Text('Current balance')),
+            DataColumn(label: Text('Prior dues')),
+            DataColumn(label: Text('Total due')),
+            DataColumn(label: Text('This month')),
             DataColumn(label: Text('Actions')),
           ],
           rows: records.map((record) {
@@ -731,6 +890,8 @@ class _FeesScreenState extends State<FeesScreen> {
                       ? SchoolFinance.pkr(record.balance)
                       : '—'),
                 ),
+                DataCell(Text(SchoolFinance.pkr(record.prior))),
+                DataCell(Text(SchoolFinance.pkr(record.total))),
                 DataCell(StatusTag(record.isPaid ? 'Paid' : record.isBilled ? 'Due' : 'Not billed', color: record.isPaid ? SchoolColors.green : record.isBilled ? SchoolColors.red : SchoolColors.gold)),
                 DataCell(_feeActions(record, desktop: true)),
               ],
@@ -785,7 +946,9 @@ class _FeesScreenState extends State<FeesScreen> {
                   ),
                 ),
 
-                if (!record.isBilled)
+                if (record.prior > 0)
+                  const StatusTag('Prior dues', color: SchoolColors.red)
+                else if (!record.isBilled)
                   const StatusTag(
                     'Not billed',
                     color: SchoolColors.gold,
@@ -819,11 +982,13 @@ class _FeesScreenState extends State<FeesScreen> {
                       : '—',
                 ),
                 _amountColumn(
-                  'Balance',
+                  'Current balance',
                   record.isBilled
                       ? SchoolFinance.pkr(record.balance)
                       : '—',
                 ),
+                _amountColumn('Prior dues', SchoolFinance.pkr(record.prior)),
+                _amountColumn('Total due', SchoolFinance.pkr(record.total)),
               ],
             ),
 
