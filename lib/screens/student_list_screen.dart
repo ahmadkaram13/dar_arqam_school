@@ -8,10 +8,8 @@ class StudentListScreen extends StatefulWidget {
 }
 
 class _StudentListScreenState extends State<StudentListScreen> {
-  static const Color _ink = Color(0xFF172C3D);
-  static const Color _paper = Color(0xFFF6F4EF);
-  static const Color _muted = Color(0xFF79858B);
-  static const Color _gold = Color(0xFFC29A56);
+  static const Color _ink = Color(0xFF102B50);
+  static const Color _gold = Color(0xFF185ABD);
 
   final TextEditingController _searchController = TextEditingController();
   String _selectedClass = 'All classes';
@@ -29,13 +27,12 @@ class _StudentListScreenState extends State<StudentListScreen> {
 
     return _students.where((student) {
       final matchesClass =
-          _selectedClass == 'All classes' ||
-              student['class'] == _selectedClass;
+          _selectedClass == 'All classes' || student['class'] == _selectedClass;
 
       final matchesSearch =
           student['name']!.toLowerCase().contains(query) ||
-              student['roll']!.toLowerCase().contains(query) ||
-              student['class']!.toLowerCase().contains(query);
+          student['roll']!.toLowerCase().contains(query) ||
+          student['class']!.toLowerCase().contains(query);
 
       return matchesClass && matchesSearch;
     }).toList();
@@ -52,48 +49,51 @@ class _StudentListScreenState extends State<StudentListScreen> {
     final students = _filteredStudents;
 
     return Scaffold(
-      backgroundColor: _paper,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: const Text('Student List'),
-        backgroundColor: _paper,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         foregroundColor: _ink,
         elevation: 0,
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
         children: [
-          const Text(
+          Text(
             'Student directory',
             style: TextStyle(
-              color: _ink,
+              color: Theme.of(context).colorScheme.onSurface,
               fontSize: 24,
               fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 5),
-          const Text(
+          Text(
             'Search students and open a profile for more details.',
-            style: TextStyle(color: _muted),
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
           const SizedBox(height: 18),
           TextField(
             controller: _searchController,
             onChanged: (_) => setState(() {}),
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               prefixIcon: Icon(Icons.search),
               hintText: 'Search name, class, or roll number',
               filled: true,
-              fillColor: Colors.white,
+              fillColor: Theme.of(context).colorScheme.surface,
               border: OutlineInputBorder(),
             ),
           ),
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
+            isExpanded: true,
             initialValue: _selectedClass,
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               labelText: 'Filter by class',
               filled: true,
-              fillColor: Colors.white,
+              fillColor: Theme.of(context).colorScheme.surface,
               border: OutlineInputBorder(),
             ),
             items: const [
@@ -115,11 +115,11 @@ class _StudentListScreenState extends State<StudentListScreen> {
           const SizedBox(height: 18),
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Enrolled students',
                   style: TextStyle(
-                    color: _ink,
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
                   ),
@@ -127,8 +127,8 @@ class _StudentListScreenState extends State<StudentListScreen> {
               ),
               Text(
                 '${students.length} shown',
-                style: const TextStyle(
-                  color: _muted,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                   fontSize: 12,
                 ),
               ),
@@ -139,14 +139,18 @@ class _StudentListScreenState extends State<StudentListScreen> {
             Container(
               padding: const EdgeInsets.all(22),
               decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFFE6E2D9)),
+                color: Theme.of(context).colorScheme.surface,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(
+                  color: Theme.of(context).colorScheme.outlineVariant,
+                ),
               ),
-              child: const Text(
+              child: Text(
                 'No students match your search.',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: _muted),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
           ...students.map((student) {
@@ -158,12 +162,14 @@ class _StudentListScreenState extends State<StudentListScreen> {
                 .join();
 
             return Card(
-              color: Colors.white,
+              color: Theme.of(context).colorScheme.surface,
               elevation: 0,
               margin: const EdgeInsets.only(bottom: 8),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-                side: const BorderSide(color: Color(0xFFE6E2D9)),
+                borderRadius: BorderRadius.circular(18),
+                side: BorderSide(
+                  color: Theme.of(context).colorScheme.outlineVariant,
+                ),
               ),
               child: ListTile(
                 contentPadding: const EdgeInsets.symmetric(
@@ -192,22 +198,19 @@ class _StudentListScreenState extends State<StudentListScreen> {
                 ),
                 title: Text(
                   name,
-                  style: const TextStyle(
-                    color: _ink,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
                 subtitle: Text(
                   '${student['class']}  ·  Roll no. ${student['roll']}',
-                  style: const TextStyle(
-                    color: _muted,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                     fontSize: 12,
                   ),
                 ),
-                trailing: const Icon(
-                  Icons.chevron_right,
-                  color: _gold,
-                ),
+                trailing: const Icon(Icons.chevron_right, color: _gold),
               ),
             );
           }),
@@ -225,10 +228,8 @@ class StudentDetailScreen extends StatelessWidget {
     required this.rollNumber,
   });
 
-  static const Color _ink = Color(0xFF172C3D);
-  static const Color _paper = Color(0xFFF6F4EF);
-  static const Color _muted = Color(0xFF79858B);
-  static const Color _gold = Color(0xFFC29A56);
+  static const Color _ink = Color(0xFF102B50);
+  static const Color _gold = Color(0xFF185ABD);
 
   final String name;
   final String studentClass;
@@ -236,14 +237,10 @@ class StudentDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final initials = name
-        .split(' ')
-        .map((part) => part[0])
-        .take(2)
-        .join();
+    final initials = name.split(' ').map((part) => part[0]).take(2).join();
 
     return Scaffold(
-      backgroundColor: _paper,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
 
       appBar: AppBar(
         leading: IconButton(
@@ -253,12 +250,12 @@ class StudentDetailScreen extends StatelessWidget {
             Navigator.pushNamedAndRemoveUntil(
               context,
               '/home',
-                  (route) => false,
+              (route) => false,
             );
           },
         ),
         title: const Text('Student List'),
-        backgroundColor: _paper,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         foregroundColor: _ink,
         elevation: 0,
       ),
@@ -267,11 +264,13 @@ class StudentDetailScreen extends StatelessWidget {
         padding: const EdgeInsets.all(18),
         children: [
           Card(
-            color: Colors.white,
+            color: Theme.of(context).colorScheme.surface,
             elevation: 0,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(9),
-              side: const BorderSide(color: Color(0xFFE6E2D9)),
+              side: BorderSide(
+                color: Theme.of(context).colorScheme.outlineVariant,
+              ),
             ),
             child: Padding(
               padding: const EdgeInsets.all(20),
@@ -293,29 +292,31 @@ class StudentDetailScreen extends StatelessWidget {
                   Text(
                     name,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: _ink,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurface,
                       fontSize: 22,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                   const SizedBox(height: 5),
-                  const Text(
+                  Text(
                     'Student profile',
-                    style: TextStyle(color: _muted),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                   ),
                   const SizedBox(height: 18),
                   const Divider(),
-                  _profileRow('Class', studentClass),
-                  _profileRow('Roll number', rollNumber),
-                  _profileRow('Status', 'Active'),
+                  _profileRow(context, 'Class', studentClass),
+                  _profileRow(context, 'Roll number', rollNumber),
+                  _profileRow(context, 'Status', 'Active'),
                 ],
               ),
             ),
           ),
           const SizedBox(height: 16),
-          const Card(
-            color: Colors.white,
+          Card(
+            color: Theme.of(context).colorScheme.surface,
             elevation: 0,
             child: Padding(
               padding: EdgeInsets.all(16),
@@ -327,7 +328,7 @@ class StudentDetailScreen extends StatelessWidget {
                     child: Text(
                       'This profile uses sample information. Connect your school data to show full student records.',
                       style: TextStyle(
-                        color: _muted,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                         height: 1.4,
                         fontSize: 12,
                       ),
@@ -342,7 +343,7 @@ class StudentDetailScreen extends StatelessWidget {
     );
   }
 
-  Widget _profileRow(String label, String value) {
+  Widget _profileRow(BuildContext context, String label, String value) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 11),
       child: Row(
@@ -350,13 +351,16 @@ class StudentDetailScreen extends StatelessWidget {
           Expanded(
             child: Text(
               label,
-              style: const TextStyle(color: _muted, fontSize: 13),
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                fontSize: 13,
+              ),
             ),
           ),
           Text(
             value,
-            style: const TextStyle(
-              color: _ink,
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurface,
               fontWeight: FontWeight.w600,
               fontSize: 13,
             ),

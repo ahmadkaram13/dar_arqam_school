@@ -1,3 +1,5 @@
+import 'design_foundation.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -183,10 +185,10 @@ class _FundTransferDialogState extends State<FundTransferDialog> {
                 mainAxisSize: MainAxisSize.min,
 
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.swap_horiz_rounded,
                     size: 48,
-                    color: SchoolColors.blue,
+                    color: Theme.of(context).colorScheme.primary,
                   ),
 
                   const SizedBox(height: 12),
@@ -257,9 +259,9 @@ class _FundTransferDialogState extends State<FundTransferDialog> {
                       ),
                     ),
 
-                  const Icon(
+                  Icon(
                     Icons.arrow_downward_rounded,
-                    color: SchoolColors.blue,
+                    color: Theme.of(context).colorScheme.primary,
                   ),
 
                   const SizedBox(height: 12),
@@ -418,7 +420,7 @@ class _FundTransferDialogState extends State<FundTransferDialog> {
                       ),
                     ),
 
-                  if (_saving) const LinearProgressIndicator(),
+                  if (_saving) const SchoolProgress.line(),
                 ],
               ),
             ),

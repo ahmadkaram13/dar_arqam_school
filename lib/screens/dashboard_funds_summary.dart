@@ -1,3 +1,5 @@
+import 'design_foundation.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 
@@ -194,7 +196,7 @@ class _DashboardFundsSummaryState extends State<DashboardFundsSummary> {
             if (snapshot.connectionState == ConnectionState.waiting) {
               return const SizedBox(
                 height: 150,
-                child: Center(child: CircularProgressIndicator()),
+                child: Center(child: SchoolProgress()),
               );
             }
 
@@ -310,11 +312,11 @@ class _DashboardFundsSummaryState extends State<DashboardFundsSummary> {
                 const SizedBox(height: 12),
                 LayoutBuilder(
                   builder: (context, constraints) {
-                    final columns = constraints.maxWidth >= 850
-                        ? 4
-                        : constraints.maxWidth >= 300
-                        ? 2
-                        : 1;
+                    final columns = SchoolLayout.columns(
+                      context,
+                      constraints.maxWidth,
+                      minWidth: 164,
+                    );
 
                     final width =
                         (constraints.maxWidth - (12 * (columns - 1))) / columns;
@@ -329,7 +331,7 @@ class _DashboardFundsSummaryState extends State<DashboardFundsSummary> {
                             title: 'Cash in Hand',
                             icon: Icons.payments_outlined,
                             amount: data.cash,
-                            color: const Color(0xFF16834B),
+                            color: schoolInk(context, SchoolColors.green),
                           ),
                         ),
                         SizedBox(
@@ -338,7 +340,7 @@ class _DashboardFundsSummaryState extends State<DashboardFundsSummary> {
                             title: 'Bank Balance',
                             icon: Icons.account_balance,
                             amount: data.bank,
-                            color: SchoolColors.blue,
+                            color: Theme.of(context).colorScheme.primary,
                           ),
                         ),
                         SizedBox(
@@ -347,7 +349,7 @@ class _DashboardFundsSummaryState extends State<DashboardFundsSummary> {
                             title: 'JazzCash',
                             icon: Icons.phone_android,
                             amount: data.jazzCash,
-                            color: const Color(0xFFB52332),
+                            color: schoolInk(context, SchoolColors.red),
                           ),
                         ),
                         SizedBox(
@@ -356,7 +358,7 @@ class _DashboardFundsSummaryState extends State<DashboardFundsSummary> {
                             title: 'Easypaisa',
                             icon: Icons.wallet_outlined,
                             amount: data.easypaisa,
-                            color: const Color(0xFF00866B),
+                            color: schoolInk(context, SchoolColors.green),
                           ),
                         ),
                       ],

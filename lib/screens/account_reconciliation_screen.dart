@@ -1,3 +1,5 @@
+import 'design_foundation.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -36,9 +38,7 @@ class _AccountReconciliationScreenState
       'Rs. ${NumberFormat.decimalPattern('en').format(value)}';
 
   String get _today {
-    final now = DateTime.now().toUtc().add(
-      const Duration(hours: 5),
-    );
+    final now = DateTime.now().toUtc().add(const Duration(hours: 5));
 
     return DateFormat('yyyy-MM-dd', 'en').format(now);
   }
@@ -64,8 +64,7 @@ class _AccountReconciliationScreenState
         throw StateError('Sign in required.');
       }
 
-      final school =
-          await Get.find<AuthController>().getActiveSchoolId();
+      final school = await Get.find<AuthController>().getActiveSchoolId();
 
       final settings = await _client
           .from('school_fund_settings')
@@ -73,35 +72,35 @@ class _AccountReconciliationScreenState
           .eq('school_id', school)
           .maybeSingle();
 
-      final accounts =
-          await fetchPagedRows<Map<String, dynamic>>(
-        (first, last) async {
-          return await _client
-              .from('school_fund_balances')
-              .select(
-                'account_id,account_name,account_kind,'
-                'current_balance_pkr',
-              )
-              .eq('school_id', school)
-              .eq('is_active', true)
-              .order('account_name')
-              .order('account_id')
-              .range(first, last);
-        },
-      );
+      final accounts = await fetchPagedRows<Map<String, dynamic>>((
+        first,
+        last,
+      ) async {
+        return await _client
+            .from('school_fund_balances')
+            .select(
+              'account_id,account_name,account_kind,'
+              'current_balance_pkr',
+            )
+            .eq('school_id', school)
+            .eq('is_active', true)
+            .order('account_name')
+            .order('account_id')
+            .range(first, last);
+      });
 
-      final history =
-          await fetchPagedRows<Map<String, dynamic>>(
-        (first, last) async {
-          return await _client
-              .from('school_account_reconciliations')
-              .select()
-              .eq('school_id', school)
-              .order('business_date', ascending: false)
-              .order('id')
-              .range(first, last);
-        },
-      );
+      final history = await fetchPagedRows<Map<String, dynamic>>((
+        first,
+        last,
+      ) async {
+        return await _client
+            .from('school_account_reconciliations')
+            .select()
+            .eq('school_id', school)
+            .order('business_date', ascending: false)
+            .order('id')
+            .range(first, last);
+      });
 
       if (!mounted) return;
 
@@ -146,8 +145,7 @@ class _AccountReconciliationScreenState
 
   Map<String, dynamic>? _openSession(String id) {
     for (final row in _history) {
-      if (row['account_id'] == id &&
-          row['status'] == 'open') {
+      if (row['account_id'] == id && row['status'] == 'open') {
         return row;
       }
     }
@@ -157,8 +155,7 @@ class _AccountReconciliationScreenState
 
   Map<String, dynamic>? _lastClosed(String id) {
     for (final row in _history) {
-      if (row['account_id'] == id &&
-          row['status'] == 'closed') {
+      if (row['account_id'] == id && row['status'] == 'closed') {
         return row;
       }
     }
@@ -175,20 +172,14 @@ class _AccountReconciliationScreenState
     );
   }
 
-  Future<void> _perform(
-    Map<String, dynamic> account,
-    String action,
-  ) async {
+  Future<void> _perform(Map<String, dynamic> account, String action) async {
     if (_saving || _loading || !_active) return;
 
     final form = GlobalKey<FormState>();
 
-    final expected =
-        account['current_balance_pkr'] as num;
+    final expected = account['current_balance_pkr'] as num;
 
-    final previous = _lastClosed(
-      account['account_id'].toString(),
-    );
+    final previous = _lastClosed(account['account_id'].toString());
 
     String amount = '';
     String note = '';
@@ -200,8 +191,8 @@ class _AccountReconciliationScreenState
     final title = action == 'open'
         ? 'Open Cash Day'
         : action == 'close'
-            ? 'Close Cash Day'
-            : 'Reconcile Account';
+        ? 'Close Cash Day'
+        : 'Reconcile Account';
 
     setState(() => _saving = true);
 
@@ -214,9 +205,7 @@ class _AccountReconciliationScreenState
           builder: (context, update) {
             final actual = int.tryParse(amount);
 
-            final difference = actual == null
-                ? null
-                : actual - expected;
+            final difference = actual == null ? null : actual - expected;
 
             return AlertDialog(
               title: Text(title),
@@ -242,9 +231,7 @@ class _AccountReconciliationScreenState
 
                         const SizedBox(height: 12),
 
-                        Text(
-                          'Expected: ${_money(expected)}',
-                        ),
+                        Text('Expected: ${_money(expected)}'),
 
                         const SizedBox(height: 16),
 
@@ -259,10 +246,9 @@ class _AccountReconciliationScreenState
                           ],
 
                           decoration: InputDecoration(
-                            labelText:
-                                account['account_kind'] == 'cash'
-                                    ? 'Actual counted cash'
-                                    : 'Actual statement balance',
+                            labelText: account['account_kind'] == 'cash'
+                                ? 'Actual counted cash'
+                                : 'Actual statement balance',
                             prefixText: 'Rs. ',
                           ),
 
@@ -271,8 +257,7 @@ class _AccountReconciliationScreenState
                           },
 
                           validator: (value) {
-                            final number =
-                                int.tryParse(value ?? '');
+                            final number = int.tryParse(value ?? '');
 
                             if (number == null || number < 0) {
                               return 'Enter a valid balance.';
@@ -289,8 +274,8 @@ class _AccountReconciliationScreenState
                             difference == 0
                                 ? 'Balanced'
                                 : difference > 0
-                                    ? 'Surplus: ${_money(difference)}'
-                                    : 'Shortage: ${_money(difference.abs())}',
+                                ? 'Surplus: ${_money(difference)}'
+                                : 'Shortage: ${_money(difference.abs())}',
                             style: TextStyle(
                               color: difference == 0
                                   ? SchoolColors.green
@@ -339,8 +324,7 @@ class _AccountReconciliationScreenState
 
               actions: [
                 TextButton(
-                  onPressed: () =>
-                      Navigator.pop(dialogContext, false),
+                  onPressed: () => Navigator.pop(dialogContext, false),
                   child: const Text('Cancel'),
                 ),
 
@@ -360,11 +344,9 @@ class _AccountReconciliationScreenState
 
       if (confirmed != true || !mounted) return;
 
-      final school =
-          await Get.find<AuthController>().getActiveSchoolId();
+      final school = await Get.find<AuthController>().getActiveSchoolId();
 
-      if (school != _school ||
-          _client.auth.currentUser?.id != _user) {
+      if (school != _school || _client.auth.currentUser?.id != _user) {
         throw StateError('Account changed.');
       }
 
@@ -381,11 +363,9 @@ class _AccountReconciliationScreenState
 
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('$title completed successfully.'),
-        ),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('$title completed successfully.')));
 
       await _load();
     } catch (_) {
@@ -419,14 +399,14 @@ class _AccountReconciliationScreenState
 
     final action = cash
         ? session != null
-            ? 'close'
-            : 'open'
+              ? 'close'
+              : 'open'
         : 'reconcile';
 
     final label = cash
         ? session != null
-            ? 'Close Cash Day'
-            : 'Open Cash Day'
+              ? 'Close Cash Day'
+              : 'Open Cash Day'
         : 'Reconcile Account';
 
     return Card(
@@ -445,7 +425,7 @@ class _AccountReconciliationScreenState
                   cash
                       ? Icons.payments_outlined
                       : Icons.account_balance_outlined,
-                  color: SchoolColors.blue,
+                  color: Theme.of(context).colorScheme.primary,
                 ),
 
                 const SizedBox(width: 12),
@@ -465,22 +445,18 @@ class _AccountReconciliationScreenState
             const SizedBox(height: 12),
 
             Text(
-              _money(
-                account['current_balance_pkr'] as num,
-              ),
-              style: const TextStyle(
+              _money(account['current_balance_pkr'] as num),
+              style: TextStyle(
                 fontWeight: FontWeight.bold,
                 fontSize: 23,
-                color: SchoolColors.ink,
+                color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
 
             if (session != null) ...[
               const SizedBox(height: 10),
 
-              Text(
-                'Open session: ${session['business_date']}',
-              ),
+              Text('Open session: ${session['business_date']}'),
 
               Text(
                 'Opening cash: ${_money(session['opening_actual_pkr'] as num)}',
@@ -493,10 +469,7 @@ class _AccountReconciliationScreenState
               width: double.infinity,
 
               child: FilledButton.icon(
-                onPressed: !_active ||
-                        _saving ||
-                        _loading ||
-                        closed
+                onPressed: !_active || _saving || _loading || closed
                     ? null
                     : () => _perform(account, action),
 
@@ -509,8 +482,8 @@ class _AccountReconciliationScreenState
                 label: Text(
                   closed
                       ? cash
-                          ? 'Cash Day Closed'
-                          : 'Reconciled Today'
+                            ? 'Cash Day Closed'
+                            : 'Reconciled Today'
                       : label,
                 ),
               ),
@@ -538,11 +511,9 @@ class _AccountReconciliationScreenState
         subtitle: 'Cash closing and account verification',
 
         children: [
-          if (_loading || _saving)
-            const LinearProgressIndicator(),
+          if (_loading || _saving) const SchoolProgress.line(),
 
-          if (_error != null)
-            Text(_error!),
+          if (_error != null) Text(_error!),
 
           if (!_active && !_loading && _error == null)
             const Card(
@@ -562,8 +533,7 @@ class _AccountReconciliationScreenState
           if (!_loading && _accounts.isEmpty)
             const Text('No financial accounts available.'),
 
-          for (final account in _accounts)
-            _accountCard(account),
+          for (final account in _accounts) _accountCard(account),
 
           const SizedBox(height: 20),
 
@@ -573,9 +543,7 @@ class _AccountReconciliationScreenState
             const Card(
               child: Padding(
                 padding: EdgeInsets.all(24),
-                child: Text(
-                  'No reconciliation records available.',
-                ),
+                child: Text('No reconciliation records available.'),
               ),
             ),
 
@@ -586,72 +554,51 @@ class _AccountReconciliationScreenState
                   row['status'] == 'closed'
                       ? Icons.lock_outline
                       : Icons.lock_open_outlined,
-                  color: SchoolColors.blue,
+                  color: Theme.of(context).colorScheme.primary,
                 ),
 
-                title: Text(
-                  _accountName(
-                    row['account_id'].toString(),
-                  ),
-                ),
+                title: Text(_accountName(row['account_id'].toString())),
 
-                subtitle: Text(
-                  '${row['business_date']} · ${row['status']}',
-                ),
+                subtitle: Text('${row['business_date']} · ${row['status']}'),
 
                 children: [
                   ListTile(
                     title: const Text('Opening expected'),
-                    trailing: Text(
-                      _money(row['opening_expected_pkr'] as num),
-                    ),
+                    trailing: Text(_money(row['opening_expected_pkr'] as num)),
                   ),
 
                   ListTile(
                     title: const Text('Opening actual'),
-                    trailing: Text(
-                      _money(row['opening_actual_pkr'] as num),
-                    ),
+                    trailing: Text(_money(row['opening_actual_pkr'] as num)),
                   ),
 
                   if (row['opening_note'] != null)
                     ListTile(
                       title: const Text('Opening note'),
-                      subtitle: Text(
-                        row['opening_note'].toString(),
-                      ),
+                      subtitle: Text(row['opening_note'].toString()),
                     ),
 
                   if (row['status'] == 'closed') ...[
                     ListTile(
                       title: const Text('Closing expected'),
                       trailing: Text(
-                        _money(
-                          row['closing_expected_pkr'] as num,
-                        ),
+                        _money(row['closing_expected_pkr'] as num),
                       ),
                     ),
 
                     ListTile(
                       title: const Text('Closing actual'),
-                      trailing: Text(
-                        _money(
-                          row['closing_actual_pkr'] as num,
-                        ),
-                      ),
+                      trailing: Text(_money(row['closing_actual_pkr'] as num)),
                     ),
 
                     ListTile(
                       title: const Text('Difference'),
                       trailing: Text(
-                        _money(
-                          row['closing_difference_pkr'] as num,
-                        ),
+                        _money(row['closing_difference_pkr'] as num),
                         style: TextStyle(
-                          color:
-                              row['closing_difference_pkr'] == 0
-                                  ? SchoolColors.green
-                                  : SchoolColors.red,
+                          color: row['closing_difference_pkr'] == 0
+                              ? SchoolColors.green
+                              : SchoolColors.red,
                         ),
                       ),
                     ),
@@ -659,9 +606,7 @@ class _AccountReconciliationScreenState
                     if (row['closing_note'] != null)
                       ListTile(
                         title: const Text('Closing note'),
-                        subtitle: Text(
-                          row['closing_note'].toString(),
-                        ),
+                        subtitle: Text(row['closing_note'].toString()),
                       ),
                   ],
                 ],

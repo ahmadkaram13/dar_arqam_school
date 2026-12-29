@@ -4,9 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'operations_data.dart';
 
 Future<void> showRecordPaymentDialog(
-    BuildContext context,
-    WidgetRef ref,
-    ) async {
+  BuildContext context,
+  WidgetRef ref,
+) async {
   final formKey = GlobalKey<FormState>();
   final studentController = TextEditingController();
   final amountController = TextEditingController();
@@ -16,6 +16,8 @@ Future<void> showRecordPaymentDialog(
     final saved = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
+        icon: const Icon(Icons.payments_outlined),
         title: const Text('Record payment'),
         content: Form(
           key: formKey,
@@ -25,33 +27,33 @@ Future<void> showRecordPaymentDialog(
               TextFormField(
                 controller: studentController,
                 decoration: const InputDecoration(
-                  labelText: 'Student or voucher',
+                  labelText: 'Student or voucher *',
+                  prefixIcon: Icon(Icons.person_outline),
                 ),
                 validator: (value) =>
-                value == null || value.trim().isEmpty
-                    ? 'Required'
-                    : null,
+                    value == null || value.trim().isEmpty ? 'Required' : null,
               ),
+              const SizedBox(height: 14),
               TextFormField(
                 controller: amountController,
                 keyboardType: TextInputType.number,
                 decoration: const InputDecoration(
-                  labelText: 'Amount (PKR)',
+                  labelText: 'Amount (PKR) *',
+                  prefixIcon: Icon(Icons.payments_outlined),
                 ),
-                validator: (value) =>
-                (int.tryParse(value ?? '') ?? 0) <= 0
+                validator: (value) => (int.tryParse(value ?? '') ?? 0) <= 0
                     ? 'Enter a valid amount'
                     : null,
               ),
+              const SizedBox(height: 14),
               TextFormField(
                 controller: methodController,
                 decoration: const InputDecoration(
-                  labelText: 'Payment method',
+                  labelText: 'Payment method *',
+                  prefixIcon: Icon(Icons.account_balance_wallet_outlined),
                 ),
                 validator: (value) =>
-                value == null || value.trim().isEmpty
-                    ? 'Required'
-                    : null,
+                    value == null || value.trim().isEmpty ? 'Required' : null,
               ),
             ],
           ),
@@ -74,16 +76,18 @@ Future<void> showRecordPaymentDialog(
     );
 
     if (saved == true && context.mounted) {
-      ref.read(operationsStoreProvider.notifier).add(
-        'payments',
-        SchoolRecord(
-          id: DateTime.now().microsecondsSinceEpoch.toString(),
-          title: studentController.text.trim(),
-          subtitle: 'Payment · ${methodController.text.trim()}',
-          amount: int.parse(amountController.text),
-          status: 'Paid',
-        ),
-      );
+      ref
+          .read(operationsStoreProvider.notifier)
+          .add(
+            'payments',
+            SchoolRecord(
+              id: DateTime.now().microsecondsSinceEpoch.toString(),
+              title: studentController.text.trim(),
+              subtitle: 'Payment · ${methodController.text.trim()}',
+              amount: int.parse(amountController.text),
+              status: 'Paid',
+            ),
+          );
     }
   } finally {
     studentController.dispose();

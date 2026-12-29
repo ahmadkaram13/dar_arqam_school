@@ -9,9 +9,7 @@ class ExpenseManagementScreen extends StatefulWidget {
 }
 
 class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
-  static const _ink = Color(0xFF172C3D);
-  static const _paper = Color(0xFFF6F4EF);
-  static const _muted = Color(0xFF79858B);
+  static const _ink = Color(0xFF102B50);
   static const _green = Color(0xFF34745A);
 
   final descriptionController = TextEditingController();
@@ -21,7 +19,7 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
 
   double get totalExpenses => expenses.fold<double>(
     0,
-        (sum, expense) => sum + (expense['amount'] as double),
+    (sum, expense) => sum + (expense['amount'] as double),
   );
 
   void addExpense() {
@@ -60,28 +58,30 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: _paper,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: const Text('Expense Management'),
-        backgroundColor: _paper,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         foregroundColor: _ink,
         elevation: 0,
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
         children: [
-          const Text(
+          Text(
             'School expenses',
             style: TextStyle(
-              color: _ink,
+              color: Theme.of(context).colorScheme.onSurface,
               fontSize: 24,
               fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 5),
-          const Text(
+          Text(
             'Record spending and review the transaction list.',
-            style: TextStyle(color: _muted),
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
           const SizedBox(height: 18),
           Container(
@@ -126,11 +126,11 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
           TextField(
             controller: descriptionController,
             textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               labelText: 'Expense description',
               hintText: 'For example, classroom supplies',
               filled: true,
-              fillColor: Colors.white,
+              fillColor: Theme.of(context).colorScheme.surface,
               border: OutlineInputBorder(),
             ),
           ),
@@ -138,11 +138,11 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
           TextField(
             controller: amountController,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               labelText: 'Amount',
               prefixText: 'Rs. ',
               filled: true,
-              fillColor: Colors.white,
+              fillColor: Theme.of(context).colorScheme.surface,
               border: OutlineInputBorder(),
             ),
           ),
@@ -157,10 +157,10 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
             label: const Text('Add expense'),
           ),
           const SizedBox(height: 23),
-          const Text(
+          Text(
             'Transaction history',
             style: TextStyle(
-              color: _ink,
+              color: Theme.of(context).colorScheme.onSurface,
               fontSize: 18,
               fontWeight: FontWeight.w700,
             ),
@@ -170,13 +170,17 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
             Container(
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFFE6E2D9)),
+                color: Theme.of(context).colorScheme.surface,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(
+                  color: Theme.of(context).colorScheme.outlineVariant,
+                ),
               ),
-              child: const Text(
+              child: Text(
                 'No expenses recorded yet. Add the first entry above.',
-                style: TextStyle(color: _muted),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
           ...expenses.map((expense) {
@@ -184,33 +188,35 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
             final amount = expense['amount'] as double;
 
             return Card(
-              color: Colors.white,
+              color: Theme.of(context).colorScheme.surface,
               elevation: 0,
               margin: const EdgeInsets.only(bottom: 8),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-                side: const BorderSide(color: Color(0xFFE6E2D9)),
+                borderRadius: BorderRadius.circular(18),
+                side: BorderSide(
+                  color: Theme.of(context).colorScheme.outlineVariant,
+                ),
               ),
               child: ListTile(
-                leading: const Icon(
-                  Icons.receipt_long_outlined,
-                  color: _green,
-                ),
+                leading: const Icon(Icons.receipt_long_outlined, color: _green),
                 title: Text(
                   expense['description'] as String,
-                  style: const TextStyle(
-                    color: _ink,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
                 subtitle: Text(
                   '${date.day}/${date.month}/${date.year}',
-                  style: const TextStyle(color: _muted, fontSize: 12),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    fontSize: 12,
+                  ),
                 ),
                 trailing: Text(
                   'Rs. ${amount.toStringAsFixed(0)}',
-                  style: const TextStyle(
-                    color: _ink,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -218,9 +224,12 @@ class _ExpenseManagementScreenState extends State<ExpenseManagementScreen> {
             );
           }),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'Entries are kept in memory for this app session.',
-            style: TextStyle(color: _muted, fontSize: 11),
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+              fontSize: 11,
+            ),
           ),
         ],
       ),

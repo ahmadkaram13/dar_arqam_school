@@ -24,8 +24,7 @@ class OperationsListPage extends ConsumerStatefulWidget {
   final List<String> statuses;
 
   @override
-  ConsumerState<OperationsListPage> createState() =>
-      _OperationsListPageState();
+  ConsumerState<OperationsListPage> createState() => _OperationsListPageState();
 }
 
 class _OperationsListPageState extends ConsumerState<OperationsListPage> {
@@ -41,23 +40,21 @@ class _OperationsListPageState extends ConsumerState<OperationsListPage> {
   Widget build(BuildContext context) {
     final records =
         ref.watch(operationsStoreProvider)[widget.storeKey] ??
-            const <SchoolRecord>[];
+        const <SchoolRecord>[];
     final query = _search.text.toLowerCase();
     final visible = records
-        .where((record) =>
-        '${record.title} ${record.subtitle} ${record.status}'
-            .toLowerCase()
-            .contains(query))
+        .where(
+          (record) => '${record.title} ${record.subtitle} ${record.status}'
+              .toLowerCase()
+              .contains(query),
+        )
         .toList();
 
     return SchoolPage(
       title: widget.title,
       action: widget.createLabel == null
           ? null
-          : IconButton(
-        onPressed: _create,
-        icon: const Icon(Icons.add),
-      ),
+          : IconButton(onPressed: _create, icon: const Icon(Icons.add)),
       child: PageContent(
         title: widget.title,
         subtitle: widget.description,
@@ -98,10 +95,10 @@ class _OperationsListPageState extends ConsumerState<OperationsListPage> {
   }
 
   Future<void> _create() async {
-    final controllers =
-    widget.fields.map((_) => TextEditingController()).toList();
-    String status =
-    widget.statuses.isEmpty ? '' : widget.statuses.first;
+    final controllers = widget.fields
+        .map((_) => TextEditingController())
+        .toList();
+    String status = widget.statuses.isEmpty ? '' : widget.statuses.first;
 
     final record = await showDialog<SchoolRecord>(
       context: context,
@@ -116,26 +113,25 @@ class _OperationsListPageState extends ConsumerState<OperationsListPage> {
                   TextFormField(
                     controller: controllers[i],
                     keyboardType:
-                    widget.fields[i].toLowerCase().contains('amount')
+                        widget.fields[i].toLowerCase().contains('amount')
                         ? TextInputType.number
                         : TextInputType.text,
-                    decoration: InputDecoration(
-                      labelText: widget.fields[i],
-                    ),
+                    decoration: InputDecoration(labelText: widget.fields[i]),
                   ),
                   const SizedBox(height: 10),
                 ],
                 if (widget.statuses.isNotEmpty)
                   DropdownButtonFormField<String>(
+                    isExpanded: true,
                     initialValue: status,
                     decoration: const InputDecoration(labelText: 'Status'),
                     items: widget.statuses
                         .map(
                           (value) => DropdownMenuItem(
-                        value: value,
-                        child: Text(value),
-                      ),
-                    )
+                            value: value,
+                            child: Text(value),
+                          ),
+                        )
                         .toList(),
                     onChanged: (value) =>
                         setDialog(() => status = value ?? status),
@@ -150,18 +146,17 @@ class _OperationsListPageState extends ConsumerState<OperationsListPage> {
             ),
             FilledButton(
               onPressed: () {
-                final values =
-                controllers.map((controller) => controller.text.trim()).toList();
+                final values = controllers
+                    .map((controller) => controller.text.trim())
+                    .toList();
                 if (values.any((value) => value.isEmpty)) return;
 
                 final amountIndex = widget.fields.indexWhere(
-                      (field) => field.toLowerCase().contains('amount'),
+                  (field) => field.toLowerCase().contains('amount'),
                 );
                 final amount = amountIndex < 0
                     ? 0
-                    : int.tryParse(
-                  values[amountIndex].replaceAll(',', ''),
-                );
+                    : int.tryParse(values[amountIndex].replaceAll(',', ''));
                 if (amount == null || amount < 0) return;
 
                 Navigator.pop(
@@ -188,9 +183,15 @@ class _OperationsListPageState extends ConsumerState<OperationsListPage> {
 
     if (record != null && mounted) {
       try {
-        await ref.read(operationsStoreProvider.notifier).add(widget.storeKey, record);
+        await ref
+            .read(operationsStoreProvider.notifier)
+            .add(widget.storeKey, record);
       } catch (_) {
-        if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Unable to save record.')));
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Unable to save record.')),
+          );
+        }
       }
     }
   }
@@ -208,15 +209,10 @@ class _RecordTile extends StatelessWidget {
         record.title,
         style: const TextStyle(fontWeight: FontWeight.w700),
       ),
-      subtitle: Text(
-        record.subtitle.isEmpty ? record.id : record.subtitle,
-      ),
+      subtitle: Text(record.subtitle.isEmpty ? record.id : record.subtitle),
       trailing: record.status.isEmpty
           ? const Icon(Icons.chevron_right)
-          : StatusTag(
-        record.status,
-        color: _statusColor(record.status),
-      ),
+          : StatusTag(record.status, color: _statusColor(record.status)),
     );
   }
 }
@@ -238,10 +234,7 @@ Color _statusColor(String status) {
 }
 
 class _EmptyState extends StatelessWidget {
-  const _EmptyState({
-    required this.title,
-    required this.text,
-  });
+  const _EmptyState({required this.title, required this.text});
 
   final String title;
   final String text;
@@ -253,10 +246,10 @@ class _EmptyState extends StatelessWidget {
         padding: const EdgeInsets.all(25),
         child: Column(
           children: [
-            const Icon(
+            Icon(
               Icons.inbox_outlined,
               size: 32,
-              color: SchoolColors.muted,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
             const SizedBox(height: 10),
             Text(title, style: Theme.of(context).textTheme.titleMedium),
@@ -288,14 +281,14 @@ class OperationsFormPage extends ConsumerStatefulWidget {
   final List<String> statuses;
 
   @override
-  ConsumerState<OperationsFormPage> createState() =>
-      _OperationsFormPageState();
+  ConsumerState<OperationsFormPage> createState() => _OperationsFormPageState();
 }
 
 class _OperationsFormPageState extends ConsumerState<OperationsFormPage> {
   final _form = GlobalKey<FormState>();
-  late final List<TextEditingController> _controllers =
-  widget.fields.map((_) => TextEditingController()).toList();
+  late final List<TextEditingController> _controllers = widget.fields
+      .map((_) => TextEditingController())
+      .toList();
   String? _status;
 
   @override
@@ -325,7 +318,7 @@ class _OperationsFormPageState extends ConsumerState<OperationsFormPage> {
                 TextFormField(
                   controller: _controllers[i],
                   keyboardType:
-                  widget.fields[i].toLowerCase().contains('amount')
+                      widget.fields[i].toLowerCase().contains('amount')
                       ? TextInputType.number
                       : TextInputType.text,
                   validator: (value) {
@@ -344,15 +337,14 @@ class _OperationsFormPageState extends ConsumerState<OperationsFormPage> {
               ],
               if (widget.statuses.isNotEmpty)
                 DropdownButtonFormField<String>(
+                  isExpanded: true,
                   initialValue: _status ?? widget.statuses.first,
                   decoration: const InputDecoration(labelText: 'Status'),
                   items: widget.statuses
                       .map(
-                        (value) => DropdownMenuItem(
-                      value: value,
-                      child: Text(value),
-                    ),
-                  )
+                        (value) =>
+                            DropdownMenuItem(value: value, child: Text(value)),
+                      )
                       .toList(),
                   onChanged: (value) => setState(() => _status = value),
                 ),
@@ -373,10 +365,11 @@ class _OperationsFormPageState extends ConsumerState<OperationsFormPage> {
   Future<void> _save() async {
     if (!_form.currentState!.validate()) return;
 
-    final values =
-    _controllers.map((controller) => controller.text.trim()).toList();
+    final values = _controllers
+        .map((controller) => controller.text.trim())
+        .toList();
     final amountIndex = widget.fields.indexWhere(
-          (field) => field.toLowerCase().contains('amount'),
+      (field) => field.toLowerCase().contains('amount'),
     );
     final amount = amountIndex < 0
         ? 0
@@ -384,20 +377,27 @@ class _OperationsFormPageState extends ConsumerState<OperationsFormPage> {
 
     setState(() => _saving = true);
     try {
-    await ref.read(operationsStoreProvider.notifier).add(
-      widget.storeKey,
-      SchoolRecord(
-        id: DateTime.now().microsecondsSinceEpoch.toString(),
-        title: values.first,
-        subtitle: values.skip(1).join(' · '),
-        amount: amount,
-        status: _status ??
-            (widget.statuses.isEmpty ? '' : widget.statuses.first),
-      ),
-    );
-    if (mounted) Navigator.of(context).maybePop();
+      await ref
+          .read(operationsStoreProvider.notifier)
+          .add(
+            widget.storeKey,
+            SchoolRecord(
+              id: DateTime.now().microsecondsSinceEpoch.toString(),
+              title: values.first,
+              subtitle: values.skip(1).join(' · '),
+              amount: amount,
+              status:
+                  _status ??
+                  (widget.statuses.isEmpty ? '' : widget.statuses.first),
+            ),
+          );
+      if (mounted) Navigator.of(context).maybePop();
     } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Unable to save record.')));
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Unable to save record.')));
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }

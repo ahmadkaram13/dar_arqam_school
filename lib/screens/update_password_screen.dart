@@ -1,3 +1,4 @@
+import 'design_foundation.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
@@ -8,12 +9,10 @@ class UpdatePasswordScreen extends StatefulWidget {
   const UpdatePasswordScreen({super.key});
 
   @override
-  State<UpdatePasswordScreen> createState() =>
-      _UpdatePasswordScreenState();
+  State<UpdatePasswordScreen> createState() => _UpdatePasswordScreenState();
 }
 
-class _UpdatePasswordScreenState
-    extends State<UpdatePasswordScreen> {
+class _UpdatePasswordScreenState extends State<UpdatePasswordScreen> {
   final auth = Get.find<AuthController>();
 
   final passwordController = TextEditingController();
@@ -43,9 +42,7 @@ class _UpdatePasswordScreenState
       return;
     }
     if (!auth.isPasswordRecovery.value) {
-      showMessage(
-        'Please open the password reset link from your email first.',
-      );
+      showMessage('Please open the password reset link from your email first.');
       return;
     }
     final success = await auth.updatePassword(password);
@@ -63,57 +60,38 @@ class _UpdatePasswordScreenState
         ),
       );
 
-      Navigator.pushNamedAndRemoveUntil(
-        context,
-        '/login',
-            (route) => false,
-      );
+      Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
     } else {
       showMessage(auth.errorMessage.value);
     }
   }
 
   void showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: Colors.red,
-      ),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF1F5F9),
-      appBar: AppBar(
-        title: const Text('Update Password'),
-        backgroundColor: const Color(0xFF123B72),
-        foregroundColor: Colors.white,
-      ),
+      appBar: AppBar(title: const Text('Update Password')),
       body: Center(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(18),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 450),
             child: Card(
-              elevation: 4,
               child: Padding(
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.all(18),
                 child: Column(
                   children: [
-                    const Icon(
-                      Icons.lock_reset,
-                      size: 85,
-                      color: Color(0xFF123B72),
-                    ),
+                    const Icon(Icons.lock_reset, size: 50),
                     const SizedBox(height: 20),
                     const Text(
                       'Create New Password',
                       style: TextStyle(
                         fontSize: 25,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF123B72),
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -131,6 +109,9 @@ class _UpdatePasswordScreenState
                         prefixIcon: const Icon(Icons.lock),
                         border: const OutlineInputBorder(),
                         suffixIcon: IconButton(
+                          tooltip: obscurePassword
+                              ? 'Show password'
+                              : 'Hide password',
                           icon: Icon(
                             obscurePassword
                                 ? Icons.visibility
@@ -154,6 +135,9 @@ class _UpdatePasswordScreenState
                         prefixIcon: const Icon(Icons.lock_outline),
                         border: const OutlineInputBorder(),
                         suffixIcon: IconButton(
+                          tooltip: obscureConfirmPassword
+                              ? 'Show password'
+                              : 'Hide password',
                           icon: Icon(
                             obscureConfirmPassword
                                 ? Icons.visibility
@@ -161,8 +145,7 @@ class _UpdatePasswordScreenState
                           ),
                           onPressed: () {
                             setState(() {
-                              obscureConfirmPassword =
-                              !obscureConfirmPassword;
+                              obscureConfirmPassword = !obscureConfirmPassword;
                             });
                           },
                         ),
@@ -171,20 +154,12 @@ class _UpdatePasswordScreenState
                     const SizedBox(height: 24),
 
                     Obx(
-                          () => SizedBox(
+                      () => SizedBox(
                         width: double.infinity,
-                        height: 50,
-                        child: ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.amber,
-                            foregroundColor: const Color(0xFF123B72),
-                          ),
-                          onPressed: auth.isLoading.value
-                              ? null
-                              : updatePassword,
-                          child: auth.isLoading.value
-                              ? const CircularProgressIndicator()
-                              : const Text('UPDATE PASSWORD'),
+                        child: SchoolButton(
+                          label: 'Update password',
+                          busy: auth.isLoading.value,
+                          onPressed: updatePassword,
                         ),
                       ),
                     ),

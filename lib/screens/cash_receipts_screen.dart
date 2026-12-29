@@ -1,3 +1,4 @@
+import 'design_foundation.dart';
 import '../services/financial_account_picker.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -331,7 +332,7 @@ class _CashReceiptsScreenState extends State<CashReceiptsScreen> {
           );
         }
         if (!paymentsSnapshot.hasData) {
-          return const Center(child: CircularProgressIndicator());
+          return const Center(child: SchoolProgress());
         }
         final payments = paymentsSnapshot.data!.where((item) {
           if (_range == null) return true;
@@ -389,14 +390,16 @@ class _CashReceiptsScreenState extends State<CashReceiptsScreen> {
                   ),
                 ),
                 const SizedBox(height: 18),
-                Row(
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 10,
+                  runSpacing: 6,
                   children: [
-                    Expanded(
-                      child: Text(
-                        _range == null
-                            ? 'All payment dates'
-                            : '${DateFormat('dd MMM').format(_range!.start)} – ${DateFormat('dd MMM yyyy').format(_range!.end)}',
-                      ),
+                    Text(
+                      _range == null
+                          ? 'All payment dates'
+                          : '${DateFormat('dd MMM').format(_range!.start)} – ${DateFormat('dd MMM yyyy').format(_range!.end)}',
                     ),
                     TextButton.icon(
                       onPressed: _selectDates,
@@ -421,11 +424,11 @@ class _CashReceiptsScreenState extends State<CashReceiptsScreen> {
                 for (final item in payments) ...[
                   Card(
                     child: ListTile(
-                      leading: const CircleAvatar(
+                      leading: CircleAvatar(
                         backgroundColor: Color(0xFFFFE9A6),
                         child: Icon(
                           Icons.receipt_long_outlined,
-                          color: SchoolColors.blue,
+                          color: Theme.of(context).colorScheme.primary,
                         ),
                       ),
                       title: Text(
@@ -455,9 +458,9 @@ class _CashReceiptsScreenState extends State<CashReceiptsScreen> {
                             onPressed: _printing
                                 ? null
                                 : () => _print(item, students),
-                            icon: const Icon(
+                            icon: Icon(
                               Icons.print_outlined,
-                              color: SchoolColors.blue,
+                              color: Theme.of(context).colorScheme.primary,
                             ),
                           ),
                         ],

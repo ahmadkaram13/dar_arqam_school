@@ -101,9 +101,7 @@ class _AuthGateState extends State<AuthGate> {
           future: _getActiveRole(user.id),
           builder: (context, roleSnapshot) {
             if (roleSnapshot.connectionState == ConnectionState.waiting) {
-              return const Scaffold(
-                body: Center(child: CircularProgressIndicator()),
-              );
+              return const Scaffold(body: Center(child: SchoolProgress()));
             }
 
             if (roleSnapshot.hasError) {
@@ -159,9 +157,7 @@ class ProtectedStudentScreen extends StatelessWidget {
           .then((membership) => membership?['role']?.toString()),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Scaffold(
-            body: Center(child: CircularProgressIndicator()),
-          );
+          return const Scaffold(body: Center(child: SchoolProgress()));
         }
 
         if (snapshot.hasError) {

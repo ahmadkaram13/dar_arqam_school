@@ -1,3 +1,5 @@
+import 'design_foundation.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 
@@ -217,9 +219,11 @@ class _AcademicSessionsScreenState extends State<AcademicSessionsScreen> {
 
             const SizedBox(height: 18),
 
-            SizedBox(
-              height: 52,
-              width: double.infinity,
+            ConstrainedBox(
+              constraints: const BoxConstraints(
+                minWidth: double.infinity,
+                minHeight: 52,
+              ),
               child: FilledButton.icon(
                 onPressed: busy || loading ? null : createSession,
                 icon: const Icon(Icons.add_circle_outline_rounded),
@@ -252,7 +256,7 @@ class _AcademicSessionsScreenState extends State<AcademicSessionsScreen> {
               ],
             ),
 
-            if (loading) const LinearProgressIndicator(),
+            if (loading) const SchoolProgress.line(),
 
             if (controller.error.value.isNotEmpty)
               Card(
@@ -268,7 +272,7 @@ class _AcademicSessionsScreenState extends State<AcademicSessionsScreen> {
             if (!loading &&
                 controller.error.value.isEmpty &&
                 controller.sessions.isEmpty)
-              const Card(
+              Card(
                 child: Padding(
                   padding: EdgeInsets.all(28),
                   child: Column(
@@ -276,7 +280,7 @@ class _AcademicSessionsScreenState extends State<AcademicSessionsScreen> {
                       Icon(
                         Icons.event_busy_outlined,
                         size: 42,
-                        color: SchoolColors.muted,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                       SizedBox(height: 14),
                       Text(
@@ -312,9 +316,9 @@ class _AcademicSessionsScreenState extends State<AcademicSessionsScreen> {
                               color: SchoolColors.blue.withValues(alpha: .08),
                               borderRadius: BorderRadius.circular(12),
                             ),
-                            child: const Icon(
+                            child: Icon(
                               Icons.calendar_today_outlined,
-                              color: SchoolColors.blue,
+                              color: Theme.of(context).colorScheme.primary,
                             ),
                           ),
 
@@ -338,7 +342,9 @@ class _AcademicSessionsScreenState extends State<AcademicSessionsScreen> {
                             labelStyle: TextStyle(
                               color: isActive
                                   ? SchoolColors.green
-                                  : SchoolColors.muted,
+                                  : Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
                             ),
                             side: BorderSide.none,
                           ),
@@ -350,7 +356,9 @@ class _AcademicSessionsScreenState extends State<AcademicSessionsScreen> {
                       Text(
                         '${displayDate(row['start_date'])}'
                         ' - ${displayDate(row['end_date'])}',
-                        style: const TextStyle(color: SchoolColors.muted),
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
                       ),
 
                       const SizedBox(height: 12),
@@ -632,7 +640,7 @@ class _SessionEditorState extends State<_SessionEditor> {
                 ? const SizedBox(
                     height: 18,
                     width: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                    child: SchoolProgress(strokeWidth: 2),
                   )
                 : const Icon(Icons.save_outlined),
 

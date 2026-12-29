@@ -1,3 +1,5 @@
+import 'design_foundation.dart';
+
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
@@ -274,9 +276,12 @@ class _ExpenseReceiptsDialogState extends State<ExpenseReceiptsDialog> {
     return PopScope(
       canPop: !_busy,
       child: AlertDialog(
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.receipt_long_outlined, color: Color(0xFF123B72)),
+            Icon(
+              Icons.receipt_long_outlined,
+              color: Theme.of(context).colorScheme.primary,
+            ),
             SizedBox(width: 10),
             Expanded(child: Text('Expense Receipts')),
           ],
@@ -291,10 +296,15 @@ class _ExpenseReceiptsDialogState extends State<ExpenseReceiptsDialog> {
 
                 const SizedBox(height: 12),
 
-                if (_busy) const LinearProgressIndicator(),
+                if (_busy) const SchoolProgress.line(),
 
                 if (_error != null)
-                  Text(_error!, style: const TextStyle(color: Colors.red)),
+                  Text(
+                    _error!,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
 
                 const SizedBox(height: 12),
 

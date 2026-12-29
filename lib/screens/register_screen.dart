@@ -1,3 +1,4 @@
+import 'design_foundation.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
@@ -47,50 +48,35 @@ class _RegisterScreenState extends State<RegisterScreen> {
       Navigator.pushNamedAndRemoveUntil(
         context,
         '/verify-email',
-            (route) => false,
+        (route) => false,
       );
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(auth.errorMessage.value),
-          backgroundColor: Colors.red,
-        ),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(auth.errorMessage.value)));
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF1F5F9),
-      appBar: AppBar(
-        title: const Text('Student Registration'),
-        backgroundColor: const Color(0xFF123B72),
-        foregroundColor: Colors.white,
-      ),
+      appBar: AppBar(title: const Text('Student Registration')),
       body: Center(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(18),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 450),
             child: Card(
-              elevation: 4,
               child: Padding(
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.all(18),
                 child: Column(
                   children: [
-                    const Icon(
-                      Icons.school,
-                      size: 75,
-                      color: Color(0xFF123B72),
-                    ),
+                    const Icon(Icons.school, size: 75),
                     const SizedBox(height: 16),
                     const Text(
                       'DAR-E-ARQAM',
                       style: TextStyle(
                         fontSize: 25,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF123B72),
                       ),
                     ),
                     const Text('Create your student account'),
@@ -126,6 +112,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         prefixIcon: const Icon(Icons.lock),
                         border: const OutlineInputBorder(),
                         suffixIcon: IconButton(
+                          tooltip: hidePassword
+                              ? 'Show password'
+                              : 'Hide password',
                           icon: Icon(
                             hidePassword
                                 ? Icons.visibility_off
@@ -153,24 +142,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     const SizedBox(height: 24),
 
                     Obx(
-                          () => SizedBox(
+                      () => SizedBox(
                         width: double.infinity,
-                        height: 50,
-                        child: ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.amber,
-                            foregroundColor: const Color(0xFF123B72),
-                          ),
-                          onPressed:
-                          auth.isLoading.value ? null : register,
-                          child: auth.isLoading.value
-                              ? const CircularProgressIndicator()
-                              : const Text(
-                            'CREATE ACCOUNT',
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
+                        child: SchoolButton(
+                          label: 'Create account',
+                          busy: auth.isLoading.value,
+                          onPressed: register,
                         ),
                       ),
                     ),
@@ -178,14 +155,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                     TextButton(
                       onPressed: () {
-                        Navigator.pushReplacementNamed(
-                          context,
-                          '/login',
-                        );
+                        Navigator.pushReplacementNamed(context, '/login');
                       },
-                      child: const Text(
-                        'Already have an account? Login',
-                      ),
+                      child: const Text('Already have an account? Login'),
                     ),
                   ],
                 ),

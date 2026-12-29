@@ -1,3 +1,5 @@
+import 'design_foundation.dart';
+
 import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
@@ -316,7 +318,7 @@ class _FinancialAuditLogsScreenState extends State<FinancialAuditLogsScreen> {
         subtitle: 'Review automatically recorded financial activities',
 
         children: [
-          if (_loading) const LinearProgressIndicator(),
+          if (_loading) const SchoolProgress.line(),
 
           if (_error != null)
             Card(
@@ -394,6 +396,7 @@ class _FinancialAuditLogsScreenState extends State<FinancialAuditLogsScreen> {
           const SizedBox(height: 12),
 
           DropdownButtonFormField<String>(
+            isExpanded: true,
             initialValue: _selectedAction,
 
             decoration: const InputDecoration(labelText: 'Activity type'),
@@ -417,13 +420,9 @@ class _FinancialAuditLogsScreenState extends State<FinancialAuditLogsScreen> {
           SectionHeading('Activity history (${logs.length})'),
 
           if (!_loading && _error == null && logs.isEmpty)
-            const Card(
-              child: Padding(
-                padding: EdgeInsets.all(24),
-                child: Center(
-                  child: Text('No matching audit activities found.'),
-                ),
-              ),
+            const SchoolNotice(
+              'No matching audit activities found.',
+              icon: Icons.manage_search_rounded,
             ),
 
           if (!_loading && _error == null)
@@ -436,7 +435,10 @@ class _FinancialAuditLogsScreenState extends State<FinancialAuditLogsScreen> {
 
                     child: Icon(
                       Icons.history,
-                      color: _actionColor(log['action'].toString()),
+                      color: schoolInk(
+                        context,
+                        _actionColor(log['action'].toString()),
+                      ),
                     ),
                   ),
 

@@ -43,8 +43,8 @@ class _FeeConcessionDialogState extends State<FeeConcessionDialog> {
   Widget build(BuildContext context) {
     final invoice = widget.invoice;
     final sibling = type == types.first;
-    final ownNumber = admission.toLowerCase() ==
-        invoice.studentId.trim().toLowerCase();
+    final ownNumber =
+        admission.toLowerCase() == invoice.studentId.trim().toLowerCase();
     final value = int.tryParse(input) ?? 0;
     final amount = concessionAmount(
       billed: invoice.amountDue,
@@ -55,6 +55,7 @@ class _FeeConcessionDialogState extends State<FeeConcessionDialog> {
     final money = SchoolFinance.pkr;
     return AlertDialog(
       scrollable: true,
+      icon: const Icon(Icons.discount_outlined),
       title: const Text('Invoice discount'),
       content: SizedBox(
         width: 420,
@@ -63,15 +64,22 @@ class _FeeConcessionDialogState extends State<FeeConcessionDialog> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text('${widget.name} • ${invoice.studentId} • ${invoice.month}'),
-            Text('Billed ${money(invoice.amountDue)} • Paid ${money(invoice.paid)}'),
+            Text(
+              'Billed ${money(invoice.amountDue)} • Paid ${money(invoice.paid)}',
+            ),
             if (widget.previous > 0)
-              Text('Already discounted by ${money(widget.previous)}. '
-                  'This will add another discount.'),
+              Text(
+                'Already discounted by ${money(widget.previous)}. '
+                'This will add another discount.',
+              ),
             const SizedBox(height: 16),
             DropdownButtonFormField<String>(
               initialValue: type,
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Reason'),
+              decoration: const InputDecoration(
+                prefixIcon: Icon(Icons.sell_outlined),
+                labelText: 'Reason',
+              ),
               items: [
                 for (final option in types)
                   DropdownMenuItem(value: option, child: Text(option)),
@@ -106,22 +114,28 @@ class _FeeConcessionDialogState extends State<FeeConcessionDialog> {
                 LengthLimitingTextInputFormatter(percentage ? 3 : 9),
               ],
               decoration: InputDecoration(
+                prefixIcon: Icon(
+                  percentage ? Icons.percent : Icons.payments_outlined,
+                ),
                 labelText: percentage ? 'Percentage (1–100)' : 'Amount (PKR)',
                 errorMaxLines: 3,
-                errorText: input.isEmpty || amount != null
-                    ? null
-                    : 'Use a valid discount of at least Rs. 1 within the unpaid balance.',
+                errorText: input.isEmpty || amount != null ? null : 'Use a valid discount of at least Rs. 1 within the unpaid balance.',
               ),
               onChanged: (v) => setState(() => input = v),
             ),
             const SizedBox(height: 12),
+            const Divider(height: 24),
             Text('Outstanding now   ${money(invoice.balance)}'),
             if (amount != null) ...[
               Text('Discount   ${money(amount)}'),
-              Text('Remaining   ${money(invoice.balance - amount)}',
-                  style: Theme.of(context).textTheme.titleMedium),
+              Text(
+                'Remaining   ${money(invoice.balance - amount)}',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
             ],
-            const Text('This invoice only. Future monthly rates stay unchanged.'),
+            const Text(
+              'This invoice only. Future monthly rates stay unchanged.',
+            ),
           ],
         ),
       ),
@@ -131,14 +145,19 @@ class _FeeConcessionDialogState extends State<FeeConcessionDialog> {
           child: const Text('Cancel'),
         ),
         FilledButton(
-          onPressed: amount == null || (sibling && (admission.isEmpty || ownNumber)) ? null : () {
-            Navigator.pop<ConcessionRequest>(context, (
-              amount: amount,
-              basis: percentage ? '$value% of billed total' : 'PKR $value',
-              type: type,
-              sibling: sibling ? admission : '',
-            ));
-          },
+          onPressed:
+              amount == null || (sibling && (admission.isEmpty || ownNumber))
+              ? null
+              : () {
+                  Navigator.pop<ConcessionRequest>(context, (
+                    amount: amount,
+                    basis: percentage
+                        ? '$value% of billed total'
+                        : 'PKR $value',
+                    type: type,
+                    sibling: sibling ? admission : '',
+                  ));
+                },
           child: const Text('Review'),
         ),
       ],

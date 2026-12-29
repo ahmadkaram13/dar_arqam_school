@@ -1,3 +1,5 @@
+import 'design_foundation.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -223,7 +225,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
         title: 'School Expenses',
         subtitle: 'Manage and track school expenditure',
         children: [
-          if (_loading) const LinearProgressIndicator(),
+          if (_loading) const SchoolProgress.line(),
 
           if (_error != null)
             Card(
@@ -647,11 +649,11 @@ class _ExpenseEditorState extends State<_ExpenseEditor> {
 
                   const SizedBox(height: 12),
 
-                  const ListTile(
+                  ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: Icon(
                       Icons.account_balance_wallet_outlined,
-                      color: SchoolColors.blue,
+                      color: Theme.of(context).colorScheme.primary,
                     ),
                     title: Text('Payment account'),
                     subtitle: Text(
@@ -671,9 +673,14 @@ class _ExpenseEditorState extends State<_ExpenseEditor> {
                   ),
 
                   if (_error != null)
-                    Text(_error!, style: const TextStyle(color: Colors.red)),
+                    Text(
+                      _error!,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
 
-                  if (_saving) const LinearProgressIndicator(),
+                  if (_saving) const SchoolProgress.line(),
                 ],
               ),
             ),

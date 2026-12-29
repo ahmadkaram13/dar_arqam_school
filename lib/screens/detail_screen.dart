@@ -1,4 +1,3 @@
-
 import 'package:material_ui/material_ui.dart';
 
 class DetailScreen extends StatelessWidget {
@@ -36,26 +35,26 @@ class DetailScreen extends StatelessWidget {
               child: Icon(
                 icon,
                 size: 65,
-                color: schoolBlue,
+                color: Theme.of(context).colorScheme.primary,
               ),
             ),
             const SizedBox(height: 24),
             Text(
               title,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 27,
                 fontWeight: FontWeight.bold,
-                color: schoolBlue,
+                color: Theme.of(context).colorScheme.primary,
               ),
             ),
             const SizedBox(height: 10),
             Text(
               subtitle,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 16,
-                color: Colors.black54,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: 30),
@@ -65,10 +64,10 @@ class DetailScreen extends StatelessWidget {
                 padding: const EdgeInsets.all(20),
                 child: Column(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.info_outline_rounded,
                       size: 35,
-                      color: schoolBlue,
+                      color: Theme.of(context).colorScheme.primary,
                     ),
                     const SizedBox(height: 12),
                     const Text(
@@ -81,7 +80,7 @@ class DetailScreen extends StatelessWidget {
                     const SizedBox(height: 10),
                     Text(
                       'This section is for $title in the '
-                          'Dar-e-Arqam School Management System.',
+                      'Dar-e-Arqam School Management System.',
                       textAlign: TextAlign.center,
                       style: const TextStyle(height: 1.5),
                     ),
@@ -90,9 +89,11 @@ class DetailScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 24),
-            SizedBox(
-              width: double.infinity,
-              height: 50,
+            ConstrainedBox(
+              constraints: const BoxConstraints(
+                minWidth: double.infinity,
+                minHeight: 50,
+              ),
               child: ElevatedButton.icon(
                 onPressed: () => Navigator.pop(context),
                 icon: const Icon(Icons.arrow_back),

@@ -1,4 +1,3 @@
-
 import 'package:material_ui/material_ui.dart';
 import 'package:hive_ce_flutter/hive_ce_flutter.dart';
 
@@ -6,12 +5,10 @@ class LocalDatabaseScreen extends StatefulWidget {
   const LocalDatabaseScreen({super.key});
 
   @override
-  State<LocalDatabaseScreen> createState() =>
-      _LocalDatabaseScreenState();
+  State<LocalDatabaseScreen> createState() => _LocalDatabaseScreenState();
 }
 
-class _LocalDatabaseScreenState
-    extends State<LocalDatabaseScreen> {
+class _LocalDatabaseScreenState extends State<LocalDatabaseScreen> {
   final nameController = TextEditingController();
   final classController = TextEditingController();
 
@@ -23,9 +20,7 @@ class _LocalDatabaseScreenState
 
     if (name.isEmpty || grade.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Enter student name and class'),
-        ),
+        const SnackBar(content: Text('Enter student name and class')),
       );
       return;
     }
@@ -42,9 +37,7 @@ class _LocalDatabaseScreenState
     if (!mounted) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Student saved to local database'),
-      ),
+      const SnackBar(content: Text('Student saved to local database')),
     );
   }
 
@@ -69,10 +62,7 @@ class _LocalDatabaseScreenState
           children: [
             const Text(
               'Offline Student Management',
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 16),
 
@@ -112,11 +102,7 @@ class _LocalDatabaseScreenState
                 valueListenable: students.listenable(),
                 builder: (context, box, _) {
                   if (box.isEmpty) {
-                    return const Center(
-                      child: Text(
-                        'No students saved yet',
-                      ),
-                    );
+                    return const Center(child: Text('No students saved yet'));
                   }
 
                   final records = box.toMap().entries.toList();
@@ -125,24 +111,19 @@ class _LocalDatabaseScreenState
                     itemCount: records.length,
                     itemBuilder: (context, index) {
                       final record = records[index];
-                      final student =
-                      Map<String, dynamic>.from(record.value);
+                      final student = Map<String, dynamic>.from(record.value);
 
                       return Card(
                         child: ListTile(
                           leading: const CircleAvatar(
                             child: Icon(Icons.person),
                           ),
-                          title: Text(
-                            student['name']?.toString() ?? '',
-                          ),
-                          subtitle: Text(
-                            'Class: ${student['grade'] ?? ''}',
-                          ),
+                          title: Text(student['name']?.toString() ?? ''),
+                          subtitle: Text('Class: ${student['grade'] ?? ''}'),
                           trailing: IconButton(
-                            icon: const Icon(
+                            icon: Icon(
                               Icons.delete,
-                              color: Colors.red,
+                              color: Theme.of(context).colorScheme.error,
                             ),
                             onPressed: () async {
                               await box.delete(record.key);

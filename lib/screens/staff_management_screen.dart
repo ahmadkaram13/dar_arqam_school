@@ -1,3 +1,5 @@
+import 'design_foundation.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -141,7 +143,7 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
             width: double.infinity,
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: SchoolColors.blue,
+              color: SchoolColors.ink,
               borderRadius: BorderRadius.circular(16),
             ),
             child: const Row(
@@ -222,13 +224,15 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
             ],
           ),
           const SizedBox(height: 16),
-          Row(
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 10,
+            runSpacing: 6,
             children: [
-              Expanded(
-                child: Text(
-                  '${visible.length} staff records',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
+              Text(
+                '${visible.length} staff records',
+                style: Theme.of(context).textTheme.titleMedium,
               ),
               FilledButton.icon(
                 onPressed: disabled ? null : () => _edit(),
@@ -239,7 +243,7 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
           ),
           const SizedBox(height: 12),
           if (_loading)
-            const Center(child: CircularProgressIndicator())
+            const Center(child: SchoolProgress())
           else if (_error != null)
             Card(
               child: Padding(
@@ -273,15 +277,20 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: SchoolColors.blue),
+          Icon(icon, color: Theme.of(context).colorScheme.primary),
           const SizedBox(height: 8),
-          Text(label, style: const TextStyle(color: SchoolColors.muted)),
+          Text(
+            label,
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
           Text(
             '$value',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 26,
               fontWeight: FontWeight.bold,
-              color: SchoolColors.ink,
+              color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
         ],
@@ -298,9 +307,12 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
         children: [
           Row(
             children: [
-              const CircleAvatar(
+              CircleAvatar(
                 backgroundColor: SchoolColors.gold,
-                child: Icon(Icons.person_outline, color: SchoolColors.ink),
+                child: Icon(
+                  Icons.person_outline,
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -315,7 +327,10 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
               IconButton(
                 tooltip: 'Edit staff',
                 onPressed: _saving ? null : () => _edit(r),
-                icon: const Icon(Icons.edit_outlined, color: SchoolColors.blue),
+                icon: Icon(
+                  Icons.edit_outlined,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
               ),
             ],
           ),
@@ -340,7 +355,10 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
     children: [
       Text(
         label,
-        style: const TextStyle(color: SchoolColors.muted, fontSize: 12),
+        style: TextStyle(
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+          fontSize: 12,
+        ),
       ),
       const SizedBox(height: 4),
       Text(
@@ -559,6 +577,7 @@ class _StaffEditorState extends State<_StaffEditor> {
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
+                  isExpanded: true,
                   initialValue: status,
                   decoration: const InputDecoration(
                     labelText: 'Employment status',

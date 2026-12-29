@@ -1,5 +1,6 @@
 import 'campus_hub.dart';
 import 'design_foundation.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'school_theme.dart';
@@ -70,50 +71,54 @@ class SchoolPage extends StatelessWidget {
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         leading: leading,
-        titleSpacing: 20,
-        title: FittedBox(fit: BoxFit.scaleDown, child: Row(mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 34,
-              height: 34,
-              alignment: Alignment.center,
-              decoration: const BoxDecoration(
-                color: SchoolColors.ink,
-                shape: BoxShape.circle,
-              ),
-              child: const Text(
-                'د',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 21,
-                  fontWeight: FontWeight.w700,
+        titleSpacing: 8,
+        title: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(
+                  color: SchoolColors.ink,
+                  borderRadius: BorderRadius.all(Radius.circular(11)),
                 ),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'DAR-E-ARQAM',
+                child: const Text(
+                  'د',
                   style: TextStyle(
-                    fontSize: 12,
-                    letterSpacing: 1.4,
-                    fontWeight: FontWeight.w800,
+                    color: SchoolColors.gold,
+                    fontSize: 21,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
-                Text(
-                  'SCHOOL MANAGEMENT',
-                  style: TextStyle(
-                    fontSize: 9,
-                    letterSpacing: 1.1,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+              const SizedBox(width: 10),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'DAR-E-ARQAM',
+                    style: TextStyle(
+                      fontSize: 12,
+                      letterSpacing: 1.4,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
-                ),
-              ],
-            ),
-          ],
-        )),
+                  Text(
+                    'SCHOOL MANAGEMENT',
+                    style: TextStyle(
+                      fontSize: 9,
+                      letterSpacing: 1.1,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
         actions: [
           const CampusBell(),
           const AppearanceMenu(),
@@ -122,6 +127,27 @@ class SchoolPage extends StatelessWidget {
             tooltip: 'Sign out',
             icon: const Icon(Icons.logout),
             onPressed: () async {
+              final leave = await showDialog<bool>(
+                context: context,
+                builder: (dialog) => AlertDialog(
+                  icon: const Icon(Icons.logout_rounded),
+                  title: const Text('Sign out?'),
+                  content: const Text(
+                    'You will need to sign in to access your school again.',
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(dialog, false),
+                      child: const Text('Cancel'),
+                    ),
+                    FilledButton(
+                      onPressed: () => Navigator.pop(dialog, true),
+                      child: const Text('Sign out'),
+                    ),
+                  ],
+                ),
+              );
+              if (leave != true || !context.mounted) return;
               try {
                 await Get.find<AuthController>().logout();
                 if (context.mounted) {
@@ -143,11 +169,24 @@ class SchoolPage extends StatelessWidget {
       ),
       body: Semantics(
         label: title,
-        child: SafeArea(child: child),
+        child: SafeArea(
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1280),
+              child: child,
+            ),
+          ),
+        ),
       ),
       bottomNavigationBar: destinations.length < 2
           ? null
           : NavigationBar(
+              labelBehavior:
+                  MediaQuery.sizeOf(context).width < 420 ||
+                      MediaQuery.textScalerOf(context).scale(14) > 17
+                  ? NavigationDestinationLabelBehavior.onlyShowSelected
+                  : NavigationDestinationLabelBehavior.alwaysShow,
               selectedIndex: selected < 0 ? 0 : selected,
               onDestinationSelected: (index) {
                 final path = _paths[destinations[index]];

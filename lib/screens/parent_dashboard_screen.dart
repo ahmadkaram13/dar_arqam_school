@@ -10,7 +10,8 @@ class ParentDashboardScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final updates = ref.watch(operationsStoreProvider)['parentAttendance'] ??
+    final updates =
+        ref.watch(operationsStoreProvider)['parentAttendance'] ??
         const <SchoolRecord>[];
 
     return SchoolPage(
@@ -25,12 +26,12 @@ class ParentDashboardScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'STUDENT',
                     style: TextStyle(
                       fontSize: 10,
                       letterSpacing: 1,
-                      color: SchoolColors.muted,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -39,9 +40,11 @@ class ParentDashboardScreen extends ConsumerWidget {
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                   const SizedBox(height: 6),
-                  const Text(
+                  Text(
                     'Your linked student profile will appear here after sign in.',
-                    style: TextStyle(color: SchoolColors.muted),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ],
               ),
@@ -50,13 +53,15 @@ class ParentDashboardScreen extends ConsumerWidget {
           const SizedBox(height: 18),
           SectionHeading('Recent updates · ${updates.length}'),
           if (updates.isEmpty)
-            const Card(
+            Card(
               child: Padding(
                 padding: EdgeInsets.all(20),
                 child: Text(
                   'No school updates are available yet.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: SchoolColors.muted),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ),
             ),

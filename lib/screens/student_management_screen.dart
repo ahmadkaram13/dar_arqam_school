@@ -1,3 +1,5 @@
+import 'design_foundation.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
@@ -559,7 +561,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
           if (!snapshot.hasData) {
             return const SchoolPage(
               title: 'Students',
-              child: Center(child: CircularProgressIndicator()),
+              child: Center(child: SchoolProgress()),
             );
           }
           _students = snapshot.data!
@@ -605,14 +607,14 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
             action: IconButton(
               tooltip: 'Add Student',
               onPressed: () => _studentForm(),
-              icon: const Icon(
+              icon: Icon(
                 Icons.person_add_alt_1_rounded,
-                color: SchoolColors.blue,
+                color: Theme.of(context).colorScheme.primary,
               ),
             ),
 
             child: Scaffold(
-              backgroundColor: SchoolColors.paper,
+              backgroundColor: Theme.of(context).scaffoldBackgroundColor,
 
               body: Center(
                 child: ConstrainedBox(
@@ -734,9 +736,9 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                         trailing: IconButton(
                           tooltip: 'Add student',
                           onPressed: () => _studentForm(),
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.person_add_alt_1_rounded,
-                            color: SchoolColors.blue,
+                            color: Theme.of(context).colorScheme.primary,
                           ),
                         ),
                       ),
@@ -763,10 +765,10 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
 
                       const SizedBox(height: 18),
 
-                      const Text(
+                      Text(
                         'Records are saved in the local Hive database on this device.',
                         style: TextStyle(
-                          color: SchoolColors.muted,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                           fontSize: 12,
                         ),
                       ),
@@ -798,20 +800,20 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 48),
         child: Column(
           children: [
-            const Icon(
+            Icon(
               Icons.people_outline_rounded,
               size: 58,
-              color: SchoolColors.blue,
+              color: Theme.of(context).colorScheme.primary,
             ),
             const SizedBox(height: 12),
             Text(
               noStudents
                   ? 'No students registered yet'
                   : 'No matching students',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
-                color: SchoolColors.ink,
+                color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
             const SizedBox(height: 7),
@@ -820,7 +822,9 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                   ? 'Tap Add Student to create the first record.'
                   : 'Try a different search or class filter.',
               textAlign: TextAlign.center,
-              style: const TextStyle(color: SchoolColors.muted),
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
             if (noStudents) ...[
               const SizedBox(height: 18),
@@ -852,8 +856,8 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                 children: [
                   Text(
                     student['name']!,
-                    style: const TextStyle(
-                      color: SchoolColors.ink,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurface,
                       fontWeight: FontWeight.w700,
                       fontSize: 14,
                     ),
@@ -861,16 +865,16 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                   const SizedBox(height: 5),
                   Text(
                     'ID: ${student['admission']}',
-                    style: const TextStyle(
-                      color: SchoolColors.muted,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                       fontSize: 12,
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     student['class']!,
-                    style: const TextStyle(
-                      color: SchoolColors.blue,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.primary,
                       fontSize: 12,
                     ),
                   ),
@@ -940,9 +944,9 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                           IconButton(
                             tooltip: 'Edit',
                             onPressed: () => _studentForm(existing: student),
-                            icon: const Icon(
+                            icon: Icon(
                               Icons.edit_outlined,
-                              color: SchoolColors.blue,
+                              color: Theme.of(context).colorScheme.primary,
                             ),
                           ),
                           IconButton(
@@ -974,7 +978,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
         .split(RegExp(r'\s+'))
         .where((part) => part.isNotEmpty)
         .take(2)
-        .map((part) => part[0].toUpperCase())
+        .map((part) => part.characters.first.toUpperCase())
         .join();
 
     return CircleAvatar(
@@ -982,8 +986,8 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
       backgroundColor: SchoolColors.gold.withValues(alpha: .32),
       child: Text(
         initials,
-        style: const TextStyle(
-          color: SchoolColors.ink,
+        style: TextStyle(
+          color: Theme.of(context).colorScheme.onSurface,
           fontWeight: FontWeight.w800,
         ),
       ),
@@ -1106,7 +1110,7 @@ class _ArchivedStudentsScreenState extends State<_ArchivedStudentsScreen> {
             prefixIcon: Icon(Icons.search),
           ),
         ),
-        if (busy) const LinearProgressIndicator(),
+        if (busy) const SchoolProgress.line(),
         if (error.isNotEmpty)
           Text(error, style: const TextStyle(color: SchoolColors.red)),
         if (!busy && rows.isEmpty && error.isEmpty)
@@ -1119,7 +1123,7 @@ class _ArchivedStudentsScreenState extends State<_ArchivedStudentsScreen> {
               r.values.any((v) => v.toString().toLowerCase().contains(query)),
         ))
           Card(
-            child: ListTile(
+            child: SchoolActionTile(
               leading: const Icon(Icons.archive_outlined),
               title: Text(row['full_name'].toString()),
               subtitle: Text(

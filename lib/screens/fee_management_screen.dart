@@ -8,11 +8,8 @@ class FeeManagementScreen extends StatefulWidget {
 }
 
 class _FeeManagementScreenState extends State<FeeManagementScreen> {
-  static const _ink = Color(0xFF172C3D);
-  static const _paper = Color(0xFFF6F4EF);
   static const _green = Color(0xFF34745A);
   static const _red = Color(0xFFB54E47);
-  static const _muted = Color(0xFF79858B);
 
   final searchController = TextEditingController();
   String selectedMonth = 'October';
@@ -20,10 +17,25 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
 
   final List<Map<String, dynamic>> students = [
     {'name': 'Ali Ahmed', 'class': 'Class 5', 'total': 5000.0, 'paid': 5000.0},
-    {'name': 'Hassan Raza', 'class': 'Class 4', 'total': 5000.0, 'paid': 3000.0},
+    {
+      'name': 'Hassan Raza',
+      'class': 'Class 4',
+      'total': 5000.0,
+      'paid': 3000.0,
+    },
     {'name': 'Ayesha Noor', 'class': 'Class 3', 'total': 4500.0, 'paid': 0.0},
-    {'name': 'Fatima Khan', 'class': 'Class 2', 'total': 4000.0, 'paid': 2000.0},
-    {'name': 'Usman Tariq', 'class': 'Class 6', 'total': 5500.0, 'paid': 1500.0},
+    {
+      'name': 'Fatima Khan',
+      'class': 'Class 2',
+      'total': 4000.0,
+      'paid': 2000.0,
+    },
+    {
+      'name': 'Usman Tariq',
+      'class': 'Class 6',
+      'total': 5500.0,
+      'paid': 1500.0,
+    },
   ];
 
   double get total =>
@@ -38,14 +50,17 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
     final query = searchController.text.trim().toLowerCase();
 
     return students.where((student) {
-      final nameMatches =
-      (student['name'] as String).toLowerCase().contains(query);
-      final classMatches =
-      (student['class'] as String).toLowerCase().contains(query);
+      final nameMatches = (student['name'] as String).toLowerCase().contains(
+        query,
+      );
+      final classMatches = (student['class'] as String).toLowerCase().contains(
+        query,
+      );
       final balance =
           (student['total'] as double) - (student['paid'] as double);
 
-      final filterMatches = filter == 'All' ||
+      final filterMatches =
+          filter == 'All' ||
           (filter == 'Paid' && balance == 0) ||
           (filter == 'Due' && balance > 0);
 
@@ -61,8 +76,7 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
 
   Future<void> recordPayment(Map<String, dynamic> student) async {
     final controller = TextEditingController();
-    final balance =
-        (student['total'] as double) - (student['paid'] as double);
+    final balance = (student['total'] as double) - (student['paid'] as double);
 
     final amount = await showDialog<double>(
       context: context,
@@ -82,8 +96,9 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
             TextField(
               controller: controller,
               autofocus: true,
-              keyboardType:
-              const TextInputType.numberWithOptions(decimal: true),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
               decoration: const InputDecoration(
                 labelText: 'Amount received',
                 prefixText: 'Rs. ',
@@ -127,47 +142,37 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: _paper,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: const Text('Fee Management'),
-        backgroundColor: _paper,
-        foregroundColor: _ink,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         elevation: 0,
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
         children: [
-          const Text(
+          Text(
             'Fee collection',
             style: TextStyle(
-              color: _ink,
+              color: Theme.of(context).colorScheme.onSurface,
               fontSize: 24,
               fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 5),
-          const Text(
+          Text(
             'Review balances and record payments.',
-            style: TextStyle(color: _muted),
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
           const SizedBox(height: 18),
           Row(
             children: [
-              Expanded(
-                child: _summary(
-                  'Collected',
-                  collected,
-                  _green,
-                ),
-              ),
+              Expanded(child: _summary('Collected', collected, _green)),
               const SizedBox(width: 9),
-              Expanded(
-                child: _summary(
-                  'Outstanding',
-                  remaining,
-                  _red,
-                ),
-              ),
+              Expanded(child: _summary('Outstanding', remaining, _red)),
             ],
           ),
           const SizedBox(height: 15),
@@ -175,17 +180,24 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
             children: [
               Expanded(
                 child: DropdownButtonFormField<String>(
+                  isExpanded: true,
                   initialValue: selectedMonth,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     labelText: 'Month',
                     filled: true,
-                    fillColor: Colors.white,
+                    fillColor: Theme.of(context).colorScheme.surface,
                     border: OutlineInputBorder(),
                   ),
                   items: const [
                     DropdownMenuItem(value: 'October', child: Text('October')),
-                    DropdownMenuItem(value: 'November', child: Text('November')),
-                    DropdownMenuItem(value: 'December', child: Text('December')),
+                    DropdownMenuItem(
+                      value: 'November',
+                      child: Text('November'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'December',
+                      child: Text('December'),
+                    ),
                   ],
                   onChanged: (value) {
                     if (value != null) {
@@ -200,31 +212,32 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
           TextField(
             controller: searchController,
             onChanged: (_) => setState(() {}),
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               prefixIcon: Icon(Icons.search),
               hintText: 'Search student or class',
               filled: true,
-              fillColor: Colors.white,
+              fillColor: Theme.of(context).colorScheme.surface,
               border: OutlineInputBorder(),
             ),
           ),
           const SizedBox(height: 11),
-          SegmentedButton<String>(
-            segments: const [
-              ButtonSegment(value: 'All', label: Text('All')),
-              ButtonSegment(value: 'Due', label: Text('Due')),
-              ButtonSegment(value: 'Paid', label: Text('Paid')),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              for (final value in const ['All', 'Due', 'Paid'])
+                ChoiceChip(
+                  label: Text(value),
+                  selected: filter == value,
+                  onSelected: (_) => setState(() => filter = value),
+                ),
             ],
-            selected: {filter},
-            onSelectionChanged: (values) {
-              setState(() => filter = values.first);
-            },
           ),
           const SizedBox(height: 18),
           Text(
             '${filteredStudents.length} students · $selectedMonth',
-            style: const TextStyle(
-              color: _ink,
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurface,
               fontSize: 17,
               fontWeight: FontWeight.w700,
             ),
@@ -245,12 +258,14 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
             final isPaid = balance <= 0;
 
             return Card(
-              color: Colors.white,
+              color: Theme.of(context).colorScheme.surface,
               elevation: 0,
               margin: const EdgeInsets.only(bottom: 9),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(9),
-                side: const BorderSide(color: Color(0xFFE6E2D9)),
+                side: BorderSide(
+                  color: Theme.of(context).colorScheme.outlineVariant,
+                ),
               ),
               child: Padding(
                 padding: const EdgeInsets.all(14),
@@ -264,16 +279,20 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
                             children: [
                               Text(
                                 student['name'] as String,
-                                style: const TextStyle(
-                                  color: _ink,
+                                style: TextStyle(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
                               const SizedBox(height: 4),
                               Text(
                                 student['class'] as String,
-                                style: const TextStyle(
-                                  color: _muted,
+                                style: TextStyle(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
                                   fontSize: 12,
                                 ),
                               ),
@@ -308,9 +327,12 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
             );
           }),
           const SizedBox(height: 5),
-          const Text(
+          Text(
             'Sample records only. Payments are saved in this screen preview.',
-            style: TextStyle(color: _muted, fontSize: 11),
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+              fontSize: 11,
+            ),
           ),
         ],
       ),
@@ -321,21 +343,27 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFE6E2D9)),
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(width: 23, height: 3, color: color),
           const SizedBox(height: 12),
-          Text(label, style: const TextStyle(color: _muted, fontSize: 11)),
+          Text(
+            label,
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+              fontSize: 11,
+            ),
+          ),
           const SizedBox(height: 5),
           Text(
             'Rs. ${value.toStringAsFixed(0)}',
-            style: const TextStyle(
-              color: _ink,
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurface,
               fontSize: 18,
               fontWeight: FontWeight.w700,
             ),
@@ -349,12 +377,18 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(color: _muted, fontSize: 10)),
+        Text(
+          label,
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+            fontSize: 10,
+          ),
+        ),
         const SizedBox(height: 3),
         Text(
           'Rs. ${value.toStringAsFixed(0)}',
-          style: const TextStyle(
-            color: _ink,
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurface,
             fontWeight: FontWeight.w600,
             fontSize: 12,
           ),

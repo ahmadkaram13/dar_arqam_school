@@ -1,3 +1,4 @@
+import 'design_foundation.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
@@ -12,8 +13,7 @@ class EmailVerificationScreen extends StatefulWidget {
       _EmailVerificationScreenState();
 }
 
-class _EmailVerificationScreenState
-    extends State<EmailVerificationScreen> {
+class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
   final auth = Get.find<AuthController>();
 
   bool isLoading = false;
@@ -23,9 +23,8 @@ class _EmailVerificationScreenState
   }
 
   void showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> verifyEmail() async {
@@ -40,7 +39,7 @@ class _EmailVerificationScreenState
         Navigator.pushNamedAndRemoveUntil(
           context,
           '/student-dashboard',
-              (route) => false,
+          (route) => false,
         );
       } else {
         showMessage(
@@ -93,11 +92,7 @@ class _EmailVerificationScreenState
 
       if (!mounted) return;
 
-      Navigator.pushNamedAndRemoveUntil(
-        context,
-        '/login',
-            (route) => false,
-      );
+      Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
     } catch (_) {
       if (mounted) {
         showMessage('Logout failed. Please try again.');
@@ -112,72 +107,56 @@ class _EmailVerificationScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF1F5F9),
       appBar: AppBar(
         title: const Text('Email Verification'),
-        backgroundColor: const Color(0xFF123B72),
-        foregroundColor: Colors.white,
+
         automaticallyImplyLeading: false,
       ),
       body: Center(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(18),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 450),
             child: Card(
-              elevation: 4,
               child: Padding(
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.all(18),
                 child: Column(
                   children: [
-                    const Icon(
-                      Icons.mark_email_unread,
-                      size: 85,
-                      color: Color(0xFF123B72),
-                    ),
+                    const Icon(Icons.mark_email_unread, size: 50),
                     const SizedBox(height: 20),
                     const Text(
                       'Verify Your Email',
                       style: TextStyle(
                         fontSize: 25,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF123B72),
                       ),
                     ),
                     const SizedBox(height: 16),
                     const Text(
                       'A verification link has been sent '
-                          'to your email address.',
+                      'to your email address.',
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 12),
                     Obx(
-                          () => Text(
+                      () => Text(
                         verificationEmail,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                        ),
+                        style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                     ),
                     const SizedBox(height: 24),
                     const Text(
                       'Open your email inbox, click the '
-                          'verification link, and return here.',
+                      'verification link, and return here.',
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 24),
                     SizedBox(
                       width: double.infinity,
-                      height: 50,
-                      child: ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.amber,
-                          foregroundColor: const Color(0xFF123B72),
-                        ),
-                        onPressed: isLoading ? null : verifyEmail,
-                        child: isLoading
-                            ? const CircularProgressIndicator()
-                            : const Text('I HAVE VERIFIED MY EMAIL'),
+                      child: SchoolButton(
+                        label: 'I have verified my email',
+                        busy: isLoading,
+                        onPressed: verifyEmail,
                       ),
                     ),
                     const SizedBox(height: 12),

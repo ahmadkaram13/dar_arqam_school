@@ -1,3 +1,4 @@
+import 'design_foundation.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
@@ -8,12 +9,10 @@ class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});
 
   @override
-  State<ForgotPasswordScreen> createState() =>
-      _ForgotPasswordScreenState();
+  State<ForgotPasswordScreen> createState() => _ForgotPasswordScreenState();
 }
 
-class _ForgotPasswordScreenState
-    extends State<ForgotPasswordScreen> {
+class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   final auth = Get.find<AuthController>();
 
   final emailController = TextEditingController();
@@ -25,9 +24,7 @@ class _ForgotPasswordScreenState
   }
 
   Future<void> resetPassword() async {
-    final success = await auth.resetPassword(
-      emailController.text,
-    );
+    final success = await auth.resetPassword(emailController.text);
 
     if (!mounted) return;
 
@@ -38,7 +35,7 @@ class _ForgotPasswordScreenState
           title: const Text('Check Your Email'),
           content: const Text(
             'If an account exists for this email, '
-                'a password reset link will be sent.',
+            'a password reset link will be sent.',
           ),
           actions: [
             TextButton(
@@ -53,59 +50,40 @@ class _ForgotPasswordScreenState
 
       if (!mounted) return;
 
-      Navigator.pushNamedAndRemoveUntil(
-        context,
-        '/login',
-            (route) => false,
-      );
+      Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(auth.errorMessage.value),
-          backgroundColor: Colors.red,
-        ),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(auth.errorMessage.value)));
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF1F5F9),
-      appBar: AppBar(
-        title: const Text('Forgot Password'),
-        backgroundColor: const Color(0xFF123B72),
-        foregroundColor: Colors.white,
-      ),
+      appBar: AppBar(title: const Text('Forgot Password')),
       body: Center(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(18),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 450),
             child: Card(
-              elevation: 4,
               child: Padding(
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.all(18),
                 child: Column(
                   children: [
-                    const Icon(
-                      Icons.lock_reset,
-                      size: 85,
-                      color: Color(0xFF123B72),
-                    ),
+                    const Icon(Icons.lock_reset, size: 50),
                     const SizedBox(height: 20),
                     const Text(
                       'Reset Password',
                       style: TextStyle(
                         fontSize: 25,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF123B72),
                       ),
                     ),
                     const SizedBox(height: 12),
                     const Text(
                       'Enter your registered email address '
-                          'to receive a password reset link.',
+                      'to receive a password reset link.',
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 24),
@@ -122,19 +100,12 @@ class _ForgotPasswordScreenState
                     const SizedBox(height: 24),
 
                     Obx(
-                          () => SizedBox(
+                      () => SizedBox(
                         width: double.infinity,
-                        height: 50,
-                        child: ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.amber,
-                            foregroundColor: const Color(0xFF123B72),
-                          ),
-                          onPressed:
-                          auth.isLoading.value ? null : resetPassword,
-                          child: auth.isLoading.value
-                              ? const CircularProgressIndicator()
-                              : const Text('SEND RESET LINK'),
+                        child: SchoolButton(
+                          label: 'Send reset link',
+                          busy: auth.isLoading.value,
+                          onPressed: resetPassword,
                         ),
                       ),
                     ),
@@ -145,7 +116,7 @@ class _ForgotPasswordScreenState
                         Navigator.pushNamedAndRemoveUntil(
                           context,
                           '/login',
-                              (route) => false,
+                          (route) => false,
                         );
                       },
                       child: const Text('Back to Login'),

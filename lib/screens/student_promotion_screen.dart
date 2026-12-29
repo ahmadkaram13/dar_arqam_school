@@ -1,3 +1,5 @@
+import 'design_foundation.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 
@@ -175,7 +177,9 @@ class _StudentPromotionScreenState extends State<StudentPromotionScreen> {
             .map((r) => _text(r, 'id'))
             .firstOrNull;
         if (!_priorSessions.any((r) => r['id'] == _sourceSession)) {
-          _sourceSession = null;
+          _sourceSession = _priorSessions.length == 1
+              ? _text(_priorSessions.single, 'id')
+              : null;
         }
         if (!_classes.any((r) => r['id'] == _sourceClass)) _sourceClass = null;
         if (!_classes.any((r) => r['id'] == _targetClass)) _targetClass = null;
@@ -352,15 +356,15 @@ class _StudentPromotionScreenState extends State<StudentPromotionScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: SchoolColors.blue),
+          Icon(icon, color: Theme.of(context).colorScheme.primary),
           const SizedBox(height: 8),
           Text(label),
           Text(
             '$value',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 26,
               fontWeight: FontWeight.bold,
-              color: SchoolColors.ink,
+              color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
         ],
@@ -424,7 +428,7 @@ class _StudentPromotionScreenState extends State<StudentPromotionScreen> {
             width: double.infinity,
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: SchoolColors.blue,
+              color: SchoolColors.ink,
               borderRadius: BorderRadius.circular(16),
             ),
             child: Row(
@@ -473,7 +477,7 @@ class _StudentPromotionScreenState extends State<StudentPromotionScreen> {
             _stat('Selected', _selected.length, Icons.checklist),
           ], columns: 4),
           const SizedBox(height: 16),
-          if (_busy) const LinearProgressIndicator(),
+          if (_busy) const SchoolProgress.line(),
           if (_error != null)
             Padding(
               padding: const EdgeInsets.all(12),
@@ -481,12 +485,6 @@ class _StudentPromotionScreenState extends State<StudentPromotionScreen> {
                 _error!,
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
-            ),
-          if (!_loading && _targetSession == null)
-            const Text('Activate the current academic session first.'),
-          if (!_loading && _targetSession != null && _priorSessions.isEmpty)
-            const Text(
-              'Create an earlier, non-overlapping academic session before recording promotions.',
             ),
           const SizedBox(height: 12),
           _partitions([
@@ -552,7 +550,27 @@ class _StudentPromotionScreenState extends State<StudentPromotionScreen> {
                   ),
                 ),
               ),
-          ] else ...[
+          ] else if (_loading) ...[
+            const LinearProgressIndicator(),
+          ] else if (_error == null && _priorSessions.isEmpty) ...[
+            Text(
+              _targetSession == null
+                  ? 'Activate the destination academic session first.'
+                  : 'No earlier session ends before ${_text(_target!, 'start_date')}. '
+                    'If students are finishing ${_sessionLabel(_targetSession)}, '
+                    'activate the next session when the school is ready. '
+                    'For missing history, add the actual previous session.',
+            ),
+            const SizedBox(height: 16),
+            OutlinedButton.icon(
+              onPressed: _busy ? null : () async {
+                await Navigator.pushNamed(context, '/academic-sessions');
+                if (mounted) await _load();
+              },
+              icon: const Icon(Icons.calendar_month_outlined),
+              label: const Text('Manage academic sessions'),
+            ),
+          ] else if (_error == null) ...[
             _partitions([
               _dropdown(
                 'Source academic session',
@@ -575,7 +593,12 @@ class _StudentPromotionScreenState extends State<StudentPromotionScreen> {
                 }),
               ),
             ]),
-            const SizedBox(height: 12),
+            if (_sourceSession == null)
+              const Padding(
+                padding: EdgeInsets.only(top: 10),
+                child: Text('Select the session these students attended first.'),
+              ),
+            const SizedBox(height: 16),
             _partitions([
               _dropdown(
                 'Destination class',

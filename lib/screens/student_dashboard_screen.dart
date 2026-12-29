@@ -1,3 +1,4 @@
+import 'design_foundation.dart';
 import 'campus_hub.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -10,12 +11,10 @@ class StudentDashboardScreen extends StatefulWidget {
   const StudentDashboardScreen({super.key});
 
   @override
-  State<StudentDashboardScreen> createState() =>
-      _StudentDashboardScreenState();
+  State<StudentDashboardScreen> createState() => _StudentDashboardScreenState();
 }
 
-class _StudentDashboardScreenState
-    extends State<StudentDashboardScreen> {
+class _StudentDashboardScreenState extends State<StudentDashboardScreen> {
   final auth = Get.find<AuthController>();
 
   late Future<AuthUserModel?> profileFuture;
@@ -35,20 +34,12 @@ class _StudentDashboardScreenState
 
       if (!mounted) return;
 
-      Navigator.pushNamedAndRemoveUntil(
-        context,
-        '/login',
-            (route) => false,
-      );
+      Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
     } catch (_) {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Unable to complete logout. Try again.',
-          ),
-        ),
+        const SnackBar(content: Text('Unable to complete logout. Try again.')),
       );
     } finally {
       if (mounted) {
@@ -57,16 +48,9 @@ class _StudentDashboardScreenState
     }
   }
 
-  Widget profileRow(
-      IconData icon,
-      String label,
-      String value,
-      ) {
+  Widget profileRow(IconData icon, String label, String value) {
     return ListTile(
-      leading: Icon(
-        icon,
-        color: const Color(0xFF123B72),
-      ),
+      leading: Icon(icon, color: Theme.of(context).colorScheme.primary),
       title: Text(label),
       subtitle: Text(value),
     );
@@ -75,7 +59,7 @@ class _StudentDashboardScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF1F5F9),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: const Text('Student Dashboard'),
         backgroundColor: const Color(0xFF123B72),
@@ -93,46 +77,36 @@ class _StudentDashboardScreenState
       body: FutureBuilder<AuthUserModel?>(
         future: profileFuture,
         builder: (context, snapshot) {
-          if (snapshot.connectionState ==
-              ConnectionState.waiting) {
-            return const Center(
-              child: CircularProgressIndicator(),
-            );
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: SchoolProgress());
           }
 
           final profile = snapshot.data;
           final user = auth.currentUser;
 
           // Supabase user properties
-          final name = profile?.fullName ??
+          final name =
+              profile?.fullName ??
               user?.userMetadata?['full_name']?.toString() ??
               'Student';
 
-          final email =
-              profile?.email ?? user?.email ?? '';
+          final email = profile?.email ?? user?.email ?? '';
 
           final uid = profile?.uid ?? user?.id ?? '';
 
-          final isVerified =
-              user?.emailConfirmedAt != null;
+          final isVerified = user?.emailConfirmedAt != null;
 
           return Center(
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(24),
               child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: 550,
-                ),
+                constraints: const BoxConstraints(maxWidth: 550),
                 child: Column(
                   children: [
                     const CircleAvatar(
                       radius: 45,
                       backgroundColor: Color(0xFF123B72),
-                      child: Icon(
-                        Icons.person,
-                        color: Colors.white,
-                        size: 50,
-                      ),
+                      child: Icon(Icons.person, color: Colors.white, size: 50),
                     ),
 
                     const SizedBox(height: 16),
@@ -140,10 +114,10 @@ class _StudentDashboardScreenState
                     Text(
                       'Welcome, $name',
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 25,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF123B72),
+                        color: Theme.of(context).colorScheme.primary,
                       ),
                     ),
 
@@ -160,36 +134,22 @@ class _StudentDashboardScreenState
                       elevation: 3,
                       child: Column(
                         children: [
-                          profileRow(
-                            Icons.person,
-                            'Full Name',
-                            name,
-                          ),
+                          profileRow(Icons.person, 'Full Name', name),
 
                           const Divider(),
 
-                          profileRow(
-                            Icons.email,
-                            'Email Address',
-                            email,
-                          ),
+                          profileRow(Icons.email, 'Email Address', email),
 
                           const Divider(),
 
-                          profileRow(
-                            Icons.badge,
-                            'Supabase User ID',
-                            uid,
-                          ),
+                          profileRow(Icons.badge, 'Supabase User ID', uid),
 
                           const Divider(),
 
                           profileRow(
                             Icons.verified_user,
                             'Email Status',
-                            isVerified
-                                ? 'Verified'
-                                : 'Not verified',
+                            isVerified ? 'Verified' : 'Not verified',
                           ),
 
                           const Divider(),
@@ -207,23 +167,19 @@ class _StudentDashboardScreenState
 
                     const SizedBox(height: 24),
 
-                    SizedBox(
-                      width: double.infinity,
-                      height: 50,
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        minWidth: double.infinity,
+                        minHeight: 50,
+                      ),
                       child: ElevatedButton.icon(
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.amber,
-                          foregroundColor:
-                          const Color(0xFF123B72),
+                          foregroundColor: const Color(0xFF123B72),
                         ),
-                        onPressed:
-                        isLoggingOut ? null : logout,
+                        onPressed: isLoggingOut ? null : logout,
                         icon: const Icon(Icons.logout),
-                        label: Text(
-                          isLoggingOut
-                              ? 'Logging out...'
-                              : 'LOGOUT',
-                        ),
+                        label: Text(isLoggingOut ? 'Logging out...' : 'LOGOUT'),
                       ),
                     ),
                   ],

@@ -1,3 +1,5 @@
+import 'design_foundation.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
@@ -309,7 +311,7 @@ class _FundStatementScreenState extends State<FundStatementScreen> {
               child: _summaryCard(
                 'Total credits',
                 _credits,
-                const Color(0xFF16834B),
+                schoolInk(context, SchoolColors.green),
                 Icons.south_west,
               ),
             ),
@@ -318,7 +320,7 @@ class _FundStatementScreenState extends State<FundStatementScreen> {
               child: _summaryCard(
                 'Total debits',
                 _debits,
-                const Color(0xFFBA3030),
+                schoolInk(context, SchoolColors.red),
                 Icons.north_east,
               ),
             ),
@@ -340,7 +342,9 @@ class _FundStatementScreenState extends State<FundStatementScreen> {
   Widget _transactionCard(Map<String, dynamic> row) {
     final credit = row['direction'] == 'credit';
 
-    final color = credit ? const Color(0xFF16834B) : const Color(0xFFBA3030);
+    final color = credit
+        ? schoolInk(context, SchoolColors.green)
+        : schoolInk(context, SchoolColors.red);
 
     final amount = _amount(row['amount_pkr']);
 
@@ -549,7 +553,7 @@ class _FundStatementScreenState extends State<FundStatementScreen> {
         icon: const Icon(Icons.refresh),
       ),
       child: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: SchoolProgress())
           : _error != null
           ? Center(
               child: Padding(
@@ -557,10 +561,10 @@ class _FundStatementScreenState extends State<FundStatementScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.error_outline,
                       size: 42,
-                      color: Colors.red,
+                      color: Theme.of(context).colorScheme.error,
                     ),
                     const SizedBox(height: 12),
                     const Text('Unable to load statement.'),
@@ -670,6 +674,7 @@ class _FundStatementScreenState extends State<FundStatementScreen> {
         ),
         const SizedBox(height: 12),
         DropdownButtonFormField<String>(
+          isExpanded: true,
           initialValue: _filter,
           decoration: const InputDecoration(
             labelText: 'Transaction type',
