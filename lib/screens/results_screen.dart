@@ -87,11 +87,23 @@ class _ResultsState extends State<ResultsScreen> {
     if (ok == true && mounted) await run(action, args);
   }
 
-  Future<void> create() async {
+  Future<void> editPaper([_Row? paper]) async {
+    final editing = paper != null;
+    final user = SupabaseService.client.auth.currentUser?.id;
+    final highest =
+        (paper?['scores'] as Map?)?.values.whereType<int>().fold<int>(
+          1,
+          (a, b) => a > b ? a : b,
+        ) ??
+        1;
     final form = GlobalKey<FormState>();
     final values = <String, dynamic>{
       'term': data['term'],
-      'id': const Uuid().v4(),
+      'id': paper?['id'] ?? const Uuid().v4(),
+      if (editing) ...{
+        'class_id': paper['class_id'],
+        'revision': paper['revision'],
+      },
     };
     const fields = {
       'title': 'Exam name',
@@ -105,32 +117,39 @@ class _ResultsState extends State<ResultsScreen> {
         insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
         actionsOverflowButtonSpacing: 8,
         scrollable: true,
-        title: const Text('New exam paper'),
+        title: Text(editing ? 'Edit exam' : 'New exam paper'),
         content: Form(
           key: form,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             spacing: 18,
             children: [
-              DropdownButtonFormField<String>(
-                itemHeight: null,
-                menuMaxHeight: 360,
-                borderRadius: const BorderRadius.all(Radius.circular(14)),
-                isDense: false,
-                isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Class'),
-                items: [
-                  for (final c in rows('classes'))
-                    DropdownMenuItem(
-                      value: c['id'] as String,
-                      child: Text(c['label'].toString()),
-                    ),
-                ],
-                onChanged: (v) => values['class_id'] = v,
-                validator: (v) => v == null ? 'Choose a class' : null,
-              ),
+              if (editing)
+                Text("Class: ${paper['class']}")
+              else
+                DropdownButtonFormField<String>(
+                  itemHeight: null,
+                  menuMaxHeight: 360,
+                  borderRadius: const BorderRadius.all(Radius.circular(14)),
+                  isDense: false,
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'Class'),
+                  items: [
+                    for (final c in rows('classes'))
+                      DropdownMenuItem(
+                        value: c['id'] as String,
+                        child: Text(c['label'].toString()),
+                      ),
+                  ],
+                  onChanged: (v) => values['class_id'] = v,
+                  validator: (v) => v == null ? 'Choose a class' : null,
+                ),
               for (final field in fields.entries)
                 TextFormField(
+                  initialValue: paper?[field.key]?.toString(),
+                  keyboardType: field.key == 'maximum'
+                      ? TextInputType.number
+                      : TextInputType.text,
                   decoration: InputDecoration(labelText: field.value),
                   maxLength: field.key == 'subject' ? 80 : 100,
                   validator: (v) {
@@ -147,6 +166,7 @@ class _ResultsState extends State<ResultsScreen> {
                     if (field.key == 'maximum') {
                       final n = int.tryParse(text) ?? 0;
                       if (n < 1 || n > 10000) return 'Use 1–10000';
+                      if (n < highest) return 'Highest saved mark is $highest';
                       values[field.key] = n;
                     }
                     return null;
@@ -164,12 +184,29 @@ class _ResultsState extends State<ResultsScreen> {
             onPressed: () {
               if (form.currentState!.validate()) Navigator.pop(ctx, true);
             },
-            child: const Text('Create draft'),
+            child: Text(editing ? 'Save changes' : 'Create draft'),
           ),
         ],
       ),
     );
-    if (ok == true && mounted) await run('create', values);
+    if (ok != true ||
+        !mounted ||
+        user == null ||
+        user != SupabaseService.client.auth.currentUser?.id) {
+      return;
+    }
+    await run(editing ? 'edit' : 'create', values);
+    if (mounted && error == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            editing
+                ? 'Exam updated.'
+                : 'Draft created. Expand the exam to enter marks.',
+          ),
+        ),
+      );
+    }
   }
 
   Future<void> mark(_Row e, _Row student) async {
@@ -232,6 +269,101 @@ class _ResultsState extends State<ResultsScreen> {
     return '$value / $max • ${(100 * value / max).toStringAsFixed(1)}%';
   }
 
+  Future<void> enterClass(_Row paper) async {
+    final roster = rows('students')
+        .where((s) => s['class_id'] == paper['class_id'])
+        .toList();
+    final maximum = paper['maximum'] as int;
+    final form = GlobalKey<FormState>();
+    final edits = <String, dynamic>{};
+    final original = paper['scores'] as Map;
+    final user = SupabaseService.client.auth.currentUser?.id;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        scrollable: true,
+        title: Text("${paper['subject']} · ${paper['class']}"),
+        content: SizedBox(
+          width: 510,
+          child: Form(
+            key: form,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Enter 0–$maximum or A for absent. Leave blank to keep an existing mark.',
+                ),
+                for (final student in roster)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 16),
+                    child: TextFormField(
+                      initialValue: original[student['id']] == 'Absent'
+                          ? 'A'
+                          : original[student['id']]?.toString() ?? '',
+                      textInputAction: TextInputAction.next,
+                      decoration: InputDecoration(
+                        labelText:
+                            "${student['name']} · ${student['admission']}",
+                        suffixText: '/ $maximum',
+                      ),
+                      validator: (raw) {
+                        final v = raw!.trim().toUpperCase();
+                        if (v.isEmpty || v == 'A') return null;
+                        final n = int.tryParse(v);
+                        return n == null || n < 0 || n > maximum
+                            ? 'Enter 0–$maximum or A'
+                            : null;
+                      },
+                      onSaved: (raw) {
+                        final v = raw!.trim().toUpperCase();
+                        if (v.isEmpty) return;
+                        final score = v == 'A' ? 'Absent' : int.parse(v);
+                        if (original[student['id']] != score) {
+                          edits[student['id'] as String] = score;
+                        }
+                      },
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (!form.currentState!.validate()) return;
+              form.currentState!.save();
+              Navigator.pop(ctx, true);
+            },
+            child: const Text('Save draft marks'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || ok != true || user == null || busy) return;
+    if (edits.isNotEmpty) {
+      await run('class_marks', {
+        'id': paper['id'],
+        'revision': paper['revision'],
+        'scores': edits,
+      });
+    }
+    if (!mounted || error != null) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          edits.isEmpty
+              ? 'No changed marks.'
+              : '${edits.length} marks saved. An admin must publish the results.',
+        ),
+      ),
+    );
+  }
+
   Widget exam(_Row e) {
     final published = e['published'] == true;
     final active = e['term'] == data['term'];
@@ -243,6 +375,28 @@ class _ResultsState extends State<ResultsScreen> {
           "${e['class']} • ${e['day']} • ${published ? 'Published' : 'Draft'}",
         ),
         children: [
+          if (published && active && !admin)
+            const SchoolNotice(
+              'Ask an admin to withdraw published results before editing.',
+            ),
+          if (!published && active && data['staff'] == true)
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 10,
+              runSpacing: 8,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: busy ? null : () => editPaper(e),
+                  icon: const Icon(Icons.edit_outlined),
+                  label: const Text('Edit exam'),
+                ),
+                FilledButton.icon(
+                  onPressed: busy ? null : () => enterClass(e),
+                  icon: const Icon(Icons.edit_note),
+                  label: const Text('Enter / edit marks'),
+                ),
+              ],
+            ),
           for (final s in rows('students'))
             if (published
                 ? e['scores'].containsKey(s['id']) == true
@@ -368,14 +522,14 @@ class _ResultsState extends State<ResultsScreen> {
                 detail: "${rows('classes').length} classes available",
               ),
               const SizedBox(height: 16),
+              if (data['term'] == null)
+                const Text('Activate an academic session first.')
+              else if (rows('classes').isNotEmpty)
+                SchoolButton(
+                  label: 'New exam paper',
+                  onPressed: busy ? null : () => editPaper(),
+                ),
               if (admin) ...[
-                if (data['term'] == null)
-                  const Text('Activate an academic session first.')
-                else
-                  SchoolButton(
-                    label: 'New exam paper',
-                    onPressed: () => create(),
-                  ),
                 ExpansionTile(
                   title: const Text('Parent access'),
                   children: [

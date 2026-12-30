@@ -1,3 +1,4 @@
+import 'announcement_alerts.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'school_shell.dart';
@@ -12,7 +13,7 @@ class SystemSettingsScreen extends StatefulWidget {
 }
 
 class _SystemSettingsScreenState extends State<SystemSettingsScreen> {
-  bool _notifications = true;
+
 
   @override
   Widget build(BuildContext context) {
@@ -25,15 +26,7 @@ class _SystemSettingsScreenState extends State<SystemSettingsScreen> {
           Card(
             child: Column(
               children: [
-                SwitchListTile(
-                  title: const Text('Notifications'),
-                  subtitle: const Text('Receive school announcements'),
-                  value: _notifications,
-                  secondary: const Icon(Icons.notifications_outlined),
-                  onChanged: (value) {
-                    setState(() => _notifications = value);
-                  },
-                ),
+                const AnnouncementAlerts(),
                 const Divider(indent: 14, endIndent: 14),
                 const ListTile(
                   leading: Icon(Icons.palette_outlined),

@@ -1,3 +1,4 @@
+import 'announcement_alerts.dart';
 import 'academic_banner.dart';
 import 'campus_controls.dart';
 import 'student_documents_screen.dart';
@@ -33,7 +34,7 @@ Future<_Row> _call(String action, [_Row data = const {}]) async {
 final _readChanges = StreamController<void>.broadcast();
 
 void openSchoolHub(BuildContext context, {bool timetable = false}) {
-  Navigator.push(context, campusRoute(_Hub(timetable: timetable)));
+  Navigator.push(context, campusRoute(SchoolHubScreen(timetable: timetable)));
 }
 
 // Only a revision is streamed. Always request authorized content from the RPC.
@@ -77,6 +78,7 @@ class _CampusBellState extends State<CampusBell> {
       if (!mounted || request != generation) return;
       final next = data['count'] as int;
       if (ready && next > count && ModalRoute.isCurrentOf(context) == true) {
+        unawaited(showAnnouncementAlert());
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: const Text('New school notice'),
           action: SnackBarAction(label: 'View', onPressed: () {
@@ -94,7 +96,7 @@ class _CampusBellState extends State<CampusBell> {
   }
 
   Future<void> showInbox() async {
-    await Navigator.push(context, campusRoute(const _Hub()));
+    await Navigator.push(context, campusRoute(const SchoolHubScreen()));
     if (mounted) await refresh();
   }
 
@@ -140,14 +142,14 @@ const _targets = {
 String _clock(int minutes) =>
     '${(minutes ~/ 60).toString().padLeft(2, '0')}:${(minutes % 60).toString().padLeft(2, '0')}';
 
-class _Hub extends StatefulWidget {
-  const _Hub({this.timetable = false});
+class SchoolHubScreen extends StatefulWidget {
+  const SchoolHubScreen({super.key, this.timetable = false});
   final bool timetable;
   @override
-  State<_Hub> createState() => _HubState();
+  State<SchoolHubScreen> createState() => _HubState();
 }
 
-class _HubState extends State<_Hub> {
+class _HubState extends State<SchoolHubScreen> {
   late final StreamSubscription<List<_Row>> subscription;
   late final Timer fallback;
   bool pending = false;
@@ -184,6 +186,8 @@ class _HubState extends State<_Hub> {
   });
 
   bool get admin => data?['admin'] == true;
+  bool get canManageNotices =>
+      admin && const {'owner', 'admin'}.contains(data?['role']);
   List<_Row> rows(String name) => List<_Row>.from(data?[name] ?? const []);
   Map<String, String> labels(String name) => {
     for (final row in rows(name)) row['id'] as String: row['label'] as String,
@@ -200,6 +204,10 @@ class _HubState extends State<_Hub> {
   }
 
   Future<void> load([String action = 'view', _Row fields = const {}]) async {
+    if (const {'publish', 'edit_notice', 'delete_notice'}.contains(action) &&
+        !canManageNotices) {
+      return;
+    }
     if (busy) return;
     setState(() {
       busy = true;
@@ -669,12 +677,13 @@ class _HubState extends State<_Hub> {
             detail: '${notices.length} announcements · Pull down to refresh',
           ),
           const SizedBox(height: 16),
-          if (admin)
+          const AnnouncementAlerts(),
+          if (canManageNotices)
             SchoolButton(
               label: 'New announcement',
               onPressed: () => edit(notice: true),
             ),
-          if (admin) const SizedBox(height: 16),
+          if (canManageNotices) const SizedBox(height: 16),
           TextField(
             controller: _noticeSearch,
             onChanged: (_) => setState(() {}),
@@ -736,7 +745,7 @@ class _HubState extends State<_Hub> {
                 },
                 children: [
                   if (row['edited'] != null) const Text('Edited'),
-                  if (admin)
+                  if (canManageNotices)
                     Wrap(
                       children: [
                         TextButton(

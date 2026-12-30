@@ -1,3 +1,4 @@
+import 'results_screen.dart';
 import 'school_ratio_ring.dart';
 import 'design_foundation.dart';
 
@@ -89,17 +90,29 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
 
   Future<void> _savePreview() async {
     if (_marked != _students.length || _students.isEmpty || _busy) return;
+    final submitted = Map<String, AttendanceStatus>.of(_draft);
+    final day = _selectedDate;
     final values = {
       for (var i = 0; i < _students.length; i++)
-        _students[i].id: _encode(_statuses[i]),
+        if (submitted.containsKey(_students[i].id))
+          _students[i].id: _encode(submitted[_students[i].id]!),
     };
     setState(() => _busy = true);
     try {
-      await SchoolRecords.saveAttendance(_selectedDate, values);
+      if (values.isEmpty) {
+        await SchoolRecords.syncNow();
+        return;
+      }
+      await SchoolRecords.saveAttendance(day, values);
       if (!mounted) return;
-      setState(_draft.clear);
+      if (_selectedDate != day) return;
+      setState(() {
+        for (final id in values.keys) {
+          if (_draft[id] == submitted[id]) _draft.remove(id);
+        }
+      });
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Attendance saved locally.')),
+        const SnackBar(content: Text('Saved on this device. Check upload status below.')),
       );
     } catch (error) {
       if (mounted) {
@@ -175,7 +188,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
               final saved =
                   !_busy &&
                   _students.isNotEmpty &&
-                  _draft.isEmpty &&
+                  !_students.any((s) => _draft.containsKey(s.id)) &&
                   _students.every((student) => _stored.containsKey(student.id));
               return SchoolPage(
                 title: 'Attendance',
@@ -188,6 +201,17 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                   title: 'Attendance register',
                   subtitle: 'Mark and review daily class attendance',
                   children: [
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: FilledButton.icon(
+                        onPressed: _busy ? null : () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(builder: (_) => const ResultsScreen()),
+                        ),
+                        icon: const Icon(Icons.assignment_outlined),
+                        label: const Text('Exams & marks'),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
                     SchoolRingBanner(
                       key: const ValueKey('attendance-marked-ring'),
                       value: _marked,
@@ -327,7 +351,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                           _busy
                               ? 'Saving...'
                               : saved
-                              ? 'Saved locally'
+                              ? 'Sync again'
                               : completed
                               ? 'Save attendance'
                               : 'Mark all students to save ($_marked/${_students.length})',
@@ -335,13 +359,25 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    Text(
-                      'Attendance records are stored locally on this device.',
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        fontSize: 11,
-                      ),
-                    ),
+                    if (saved)
+                      StreamBuilder<bool>(
+                        key: ValueKey((activeClass, dateText)),
+                        stream: SchoolRecords.uploadStatus(
+                          _selectedDate, [for (final s in _students) s.id],
+                        ),
+                        builder: (context, snapshot) {
+                          final uploaded = snapshot.data == true;
+                          return ListTile(
+                            leading: Icon(uploaded ? Icons.cloud_done_outlined : Icons.cloud_upload_outlined),
+                            title: Text(uploaded ? 'Attendance synced' : 'Upload pending'),
+                            subtitle: Text(uploaded
+                                ? 'Refresh the student dashboard to see this month’s totals.'
+                                : 'If this persists, check your connection and tap Sync again.'),
+                          );
+                        },
+                      )
+                    else
+                      const Text('Save the register, then wait for Attendance synced.'),
                   ],
                 ),
               );

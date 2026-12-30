@@ -294,6 +294,20 @@ class SchoolRecords {
     );
   }
 
+  static Stream<bool> uploadStatus(DateTime date, List<String> ids) {
+    final day = dateKey(date);
+    bool confirmed() => ids.isNotEmpty && ids.every((id) {
+      final entry = _syncQueue.get(_attendanceSyncKey('$day|$id'));
+      return _attendanceQueueState(entry) == 'synced' &&
+          _attendanceQueueVersion(entry) != null;
+    });
+    return Stream<bool>.multi((controller) {
+      final sub = _syncQueue.watch().listen((_) => controller.add(confirmed()));
+      controller.onCancel = sub.cancel;
+      controller.add(confirmed());
+    }).distinct();
+  }
+
   /// Saves attendance locally and queues changes for Supabase.
   ///
   /// Unmarked entries are queued for deletion from Supabase.
