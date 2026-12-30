@@ -230,6 +230,9 @@ class _ExpenseReceiptsDialogState extends State<ExpenseReceiptsDialog> {
       await showDialog<void>(
         context: context,
         builder: (dialogContext) => AlertDialog(
+          insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+          actionsOverflowButtonSpacing: 8,
+          scrollable: true,
           title: const Text('View Receipt'),
           content: const Text(
             'Open this receipt in your browser. '
@@ -276,6 +279,8 @@ class _ExpenseReceiptsDialogState extends State<ExpenseReceiptsDialog> {
     return PopScope(
       canPop: !_busy,
       child: AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        actionsOverflowButtonSpacing: 8,
         title: Row(
           children: [
             Icon(

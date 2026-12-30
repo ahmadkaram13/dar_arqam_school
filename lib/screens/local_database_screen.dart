@@ -74,7 +74,7 @@ class _LocalDatabaseScreenState extends State<LocalDatabaseScreen> {
               ),
             ),
 
-            const SizedBox(height: 12),
+            const SizedBox(height: 18),
 
             TextField(
               controller: classController,

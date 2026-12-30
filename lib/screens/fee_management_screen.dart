@@ -81,6 +81,9 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
     final amount = await showDialog<double>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        actionsOverflowButtonSpacing: 8,
+        scrollable: true,
         title: const Text('Record payment'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -92,7 +95,7 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
             ),
             const SizedBox(height: 6),
             Text('Outstanding: Rs. ${balance.toStringAsFixed(0)}'),
-            const SizedBox(height: 14),
+            const SizedBox(height: 18),
             TextField(
               controller: controller,
               autofocus: true,
@@ -180,6 +183,10 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
             children: [
               Expanded(
                 child: DropdownButtonFormField<String>(
+                  itemHeight: null,
+                  menuMaxHeight: 360,
+                  borderRadius: const BorderRadius.all(Radius.circular(14)),
+                  isDense: false,
                   isExpanded: true,
                   initialValue: selectedMonth,
                   decoration: InputDecoration(

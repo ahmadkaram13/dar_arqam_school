@@ -1,3 +1,4 @@
+import 'school_ratio_ring.dart';
 import 'design_foundation.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -16,8 +17,7 @@ class AttendanceScreen extends StatefulWidget {
 
 class _AttendanceScreenState extends State<AttendanceScreen> {
   static const _blue = Color(0xFF185ABD);
-  static const _yellow = Color(0xFFFFCA28);
-  static const _softBlue = Color(0xFFEDF4FF);
+  bool _onlyUnmarked = false;
 
   final _searchController = TextEditingController();
   List<SchoolStudent> _students = [];
@@ -159,11 +159,13 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                 return const Scaffold(body: Center(child: SchoolProgress()));
               }
               _stored = attendanceSnapshot.data!;
+              final statuses = _statuses;
+              final query = _searchController.text.trim().toLowerCase();
               final shown = <int>[
                 for (var i = 0; i < _students.length; i++)
-                  if (_students[i].name.toLowerCase().contains(
-                    _searchController.text.trim().toLowerCase(),
-                  ))
+                  if ((!_onlyUnmarked || statuses[i] == AttendanceStatus.unmarked) &&
+                      (_students[i].name.toLowerCase().contains(query) ||
+                       _students[i].id.toLowerCase().contains(query)))
                     i,
               ];
               final completed =
@@ -186,7 +188,19 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                   title: 'Attendance register',
                   subtitle: 'Mark and review daily class attendance',
                   children: [
-                    _header(dateText),
+                    SchoolRingBanner(
+                      key: const ValueKey('attendance-marked-ring'),
+                      value: _marked,
+                      total: _students.length,
+                      metric: 'Attendance marked',
+                      icon: Icons.fact_check_outlined,
+                      label: '$activeClass · $dateText',
+                      title: '$_marked of ${_students.length} marked',
+                      detail: _students.isEmpty ? 'No students in this register'
+                          : saved ? 'Attendance saved'
+                          : completed ? 'Ready to save'
+                          : '${_students.length - _marked} still unmarked',
+                    ),
                     const SizedBox(height: 18),
                     _filters(dateText),
                     const SizedBox(height: 18),
@@ -233,90 +247,52 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                       },
                     ),
                     const SizedBox(height: 16),
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                const Expanded(
-                                  child: Text(
-                                    'Marking progress',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ),
-                                Text(
-                                  '$_marked / ${_students.length}',
-                                  style: TextStyle(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .primary,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 10),
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(6),
-                              child: LinearProgressIndicator(
-                                value: _students.isEmpty
-                                    ? 0
-                                    : _marked / _students.length,
-                                minHeight: 9,
-                                backgroundColor: _softBlue,
-                                color: _yellow,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              saved
-                                  ? 'Saved locally'
-                                  : completed
-                                  ? 'All students marked. Ready to save.'
-                                  : '${_students.length - _marked} students still unmarked',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurfaceVariant,
-                              ),
-                            ),
-                          ],
+                    const SectionHeading('Student roll'),
+                    Wrap(
+                      spacing: 10, runSpacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        FilterChip(
+                          label: const Text('Unmarked only'),
+                          selected: _onlyUnmarked,
+                          onSelected: (v) => setState(() => _onlyUnmarked = v),
                         ),
-                      ),
+                        if (!_onlyUnmarked && query.isEmpty)
+                          TextButton.icon(
+                            onPressed: _students.isEmpty || _busy ? null : _markAllPresent,
+                            icon: const Icon(Icons.done_all),
+                            label: const Text('Mark all present'),
+                          ),
+                      ],
                     ),
-                    const SizedBox(height: 20),
-                    SectionHeading(
-                      'Student roll',
-                      trailing: TextButton.icon(
-                        onPressed: _students.isEmpty ? null : _markAllPresent,
-                        icon: const Icon(Icons.done_all, size: 17),
-                        label: const Text('Mark all present'),
-                      ),
-                    ),
+                    const SizedBox(height: 16),
                     TextField(
                       controller: _searchController,
                       onChanged: (_) => setState(() {}),
                       decoration: const InputDecoration(
                         prefixIcon: Icon(Icons.search),
-                        hintText: 'Search students by name',
+                        labelText: 'Find a student',
+                        hintText: 'Name or admission number',
                       ),
                     ),
                     const SizedBox(height: 12),
                     Card(
                       child: shown.isEmpty
-                          ? const Padding(
-                              padding: EdgeInsets.all(28),
-                              child: Center(
-                                child: Text(
-                                  'No registered students match your search.',
-                                ),
-                              ),
+                          ? Padding(
+                              padding: const EdgeInsets.all(20),
+                              child: Column(children: [
+                                Text(completed && _onlyUnmarked
+                                    ? 'All students marked. Review the register before saving.'
+                                    : 'No matching students.'),
+                                if (_onlyUnmarked || query.isNotEmpty)
+                                  TextButton(
+                                    onPressed: () => setState(() {
+                                      _onlyUnmarked = false;
+                                      _searchController.clear();
+                                    }),
+                                    child: const Text('Show all students'),
+                                  ),
+                              ]),
                             )
                           : Column(
                               children: [
@@ -324,7 +300,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                                   _AttendanceStudentRow(
                                     index: shown[i],
                                     name: _students[shown[i]].name,
-                                    status: _statuses[shown[i]],
+                                    status: statuses[shown[i]],
                                     onChanged: (status) =>
                                         _markStudent(shown[i], status),
                                   ),
@@ -376,70 +352,24 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     );
   }
 
-  Widget _header(String dateText) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: SchoolColors.ink,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.13),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Icon(
-              Icons.fact_check_outlined,
-              color: _yellow,
-              size: 28,
-            ),
-          ),
-          const SizedBox(width: 15),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Daily attendance',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 18,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  dateText,
-                  style: const TextStyle(
-                    color: Color(0xFFDCE8F8),
-                    fontSize: 12,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _filters(String dateText) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final wide = constraints.maxWidth >= 560;
         final classField = DropdownButtonFormField<String>(
-          key: ValueKey(_selectedClass),
-          initialValue: _selectedClass,
+          itemHeight: null,
+          menuMaxHeight: 360,
+          borderRadius: const BorderRadius.all(Radius.circular(14)),
+          isDense: false,
+          key: ValueKey(_classes.contains(_selectedClass) ? _selectedClass : 'All classes'),
+          initialValue: _classes.contains(_selectedClass) ? _selectedClass : 'All classes',
           isExpanded: true,
           decoration: const InputDecoration(
             labelText: 'Class and section',
             prefixIcon: Icon(Icons.school_outlined),
           ),
           items: _classes
-              .map((name) => DropdownMenuItem(value: name, child: Text(name)))
+              .map((name) => DropdownMenuItem(value: name, child: Text(name, overflow: TextOverflow.ellipsis)))
               .toList(),
           onChanged: (value) {
             if (value != null) setState(() => _selectedClass = value);

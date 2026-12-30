@@ -114,6 +114,10 @@ class _BackupManagementScreenState extends State<BackupManagementScreen> {
                       children: [
                         Expanded(
                           child: DropdownButtonFormField<String>(
+                            itemHeight: null,
+                            menuMaxHeight: 360,
+                            borderRadius: const BorderRadius.all(Radius.circular(14)),
+                            isDense: false,
                             isExpanded: true,
                             initialValue: _frequency,
                             decoration: const InputDecoration(
@@ -135,6 +139,10 @@ class _BackupManagementScreenState extends State<BackupManagementScreen> {
                         const SizedBox(width: 12),
                         Expanded(
                           child: DropdownButtonFormField<int>(
+                            itemHeight: null,
+                            menuMaxHeight: 360,
+                            borderRadius: const BorderRadius.all(Radius.circular(14)),
+                            isDense: false,
                             isExpanded: true,
                             initialValue: _retentionDays,
                             decoration: const InputDecoration(
@@ -251,6 +259,9 @@ class _BackupManagementScreenState extends State<BackupManagementScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        actionsOverflowButtonSpacing: 8,
+        scrollable: true,
         title: const Text('Confirm restore'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -258,7 +269,7 @@ class _BackupManagementScreenState extends State<BackupManagementScreen> {
             const Text(
               'Enter the administrator password to confirm this demo action.',
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 18),
             TextField(
               controller: passwordController,
               obscureText: true,

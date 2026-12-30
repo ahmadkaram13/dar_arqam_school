@@ -1,3 +1,4 @@
+import 'directory_profile.dart';
 import 'design_foundation.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -143,6 +144,8 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
     final result = await _showStudentDialog<Map<String, String>>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        actionsOverflowButtonSpacing: 8,
         title: Text(editing ? 'Edit student' : 'Register student'),
         content: SizedBox(
           width: 450,
@@ -270,7 +273,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                       return null;
                     },
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 18),
                   TextFormField(
                     controller: address,
                     maxLength: 500,
@@ -288,6 +291,10 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                   // CLASS / GRADE
 
                   DropdownButtonFormField<String>(
+                    itemHeight: null,
+                    menuMaxHeight: 360,
+                    borderRadius: const BorderRadius.all(Radius.circular(14)),
+                    isDense: false,
                     initialValue: selected,
                     isExpanded: true,
                     decoration: const InputDecoration(
@@ -301,7 +308,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                     validator: (v) => v == null ? 'Select a class' : null,
                   ),
                   if (manageFees && !editing) ...[
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 18),
                     TextFormField(
                       controller: fee,
                       keyboardType: TextInputType.number,
@@ -435,6 +442,9 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
       final value = await _showStudentDialog<String>(
         context: context,
         builder: (ctx) => AlertDialog(
+          insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+          actionsOverflowButtonSpacing: 8,
+          scrollable: true,
           title: const Text('Archive student'),
           content: Form(
             key: key,
@@ -444,7 +454,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                 Text(
                   'Archive ${student['name']}? Past fees and attendance will be retained.',
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 18),
                 TextFormField(
                   controller: reason,
                   maxLength: 500,
@@ -561,7 +571,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
           if (!snapshot.hasData) {
             return const SchoolPage(
               title: 'Students',
-              child: Center(child: SchoolProgress()),
+              child: SchoolSkeleton(label: 'Loading student directory'),
             );
           }
           _students = snapshot.data!
@@ -685,6 +695,10 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                           );
 
                           final classField = DropdownButtonFormField<String>(
+                            itemHeight: null,
+                            menuMaxHeight: 360,
+                            borderRadius: const BorderRadius.all(Radius.circular(14)),
+                            isDense: false,
                             key: ValueKey(_classFilter),
                             initialValue: _classFilter,
                             isExpanded: true,
@@ -748,7 +762,8 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                       else
                         LayoutBuilder(
                           builder: (context, constraints) {
-                            if (constraints.maxWidth >= 750) {
+                            if (constraints.maxWidth >= 750 &&
+                                MediaQuery.textScalerOf(context).scale(16) <= 20) {
                               return _desktopTable(visible);
                             }
 
@@ -826,6 +841,15 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
+            if (!noStudents)
+              TextButton.icon(
+                onPressed: () => setState(() {
+                  _search.clear();
+                  _classFilter = 'All classes';
+                }),
+                icon: const Icon(Icons.filter_alt_off_outlined),
+                label: const Text('Clear filters'),
+              ),
             if (noStudents) ...[
               const SizedBox(height: 18),
               FilledButton.icon(
@@ -842,64 +866,56 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
 
   // MOBILE STUDENT CARD
 
-  Widget _studentCard(Map<String, String> student) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Row(
-          children: [
-            _avatar(student['name']!),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    student['name']!,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurface,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 14,
-                    ),
-                  ),
-                  const SizedBox(height: 5),
-                  Text(
-                    'ID: ${student['admission']}',
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      fontSize: 12,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    student['class']!,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.primary,
-                      fontSize: 12,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            PopupMenuButton<String>(
-              tooltip: 'Student actions',
-              onSelected: (choice) {
-                if (choice == 'edit') {
-                  _studentForm(existing: student);
-                } else {
-                  _deleteStudent(student);
-                }
-              },
-              itemBuilder: (context) => const [
-                PopupMenuItem(value: 'edit', child: Text('Edit student')),
-                PopupMenuItem(value: 'delete', child: Text('Archive student')),
-              ],
-            ),
-          ],
-        ),
+  Future<void> _openProfile(Map<String, String> student) async {
+    final edit = await Navigator.of(context).push<bool>(MaterialPageRoute<bool>(
+      builder: (_) => DirectoryProfile(
+        title: 'Student profile',
+        name: student['name']!,
+        subtitle: student['class']!,
+        section: 'Enrolment',
+        fields: {
+          'Admission number': student['admission']!,
+          'Class and section': student['class']!,
+        },
+        loadContacts: () async {
+          final school = await SchoolClasses.school();
+          final row = await SupabaseService.client
+              .from('students')
+              .select('guardian_mobile,emergency_mobile,father_name,residential_address')
+              .eq('school_id', school)
+              .eq('admission_no', student['admission']!)
+              .isFilter('deleted_at', null)
+              .single();
+          return {
+            "Father's name": profileValue(row['father_name']),
+            'Guardian mobile': profileValue(row['guardian_mobile']),
+            'Emergency mobile': profileValue(row['emergency_mobile']),
+            'Address': profileValue(row['residential_address']),
+          };
+        },
+        editLabel: 'Edit student',
       ),
-    );
+    ));
+    if (mounted && edit == true) await _studentForm(existing: student);
   }
+
+  Widget _studentCard(Map<String, String> student) => DirectoryEntry(
+    name: student['name']!,
+    subtitle: student['class']!,
+    caption: 'Admission ${student['admission']}',
+    onOpen: () => _openProfile(student),
+    action: PopupMenuButton<String>(
+      tooltip: 'Student actions',
+      onSelected: (choice) {
+        if (choice == 'edit') _studentForm(existing: student);
+        if (choice == 'delete') _deleteStudent(student);
+      },
+      itemBuilder: (_) => const [
+        PopupMenuItem(value: 'edit', child: Text('Edit student')),
+        PopupMenuItem(value: 'delete', child: Text('Archive student')),
+      ],
+    ),
+  );
 
   // DESKTOP STUDENT TABLE
 
@@ -941,6 +957,11 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
+                          IconButton(
+                            tooltip: 'View profile',
+                            onPressed: () => _openProfile(student),
+                            icon: const Icon(Icons.visibility_outlined),
+                          ),
                           IconButton(
                             tooltip: 'Edit',
                             onPressed: () => _studentForm(existing: student),
@@ -1049,6 +1070,9 @@ class _ArchivedStudentsScreenState extends State<_ArchivedStudentsScreen> {
     final yes = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        actionsOverflowButtonSpacing: 8,
+        scrollable: true,
         title: const Text('Restore student?'),
         content: Text(
           'Restore ${row['full_name']} using the original admission number?',

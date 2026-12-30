@@ -1,3 +1,4 @@
+import 'academic_banner.dart';
 import 'campus_controls.dart';
 import 'student_documents_screen.dart';
 import 'operations_screen.dart';
@@ -5,7 +6,6 @@ import 'results_screen.dart';
 
 import 'dart:async';
 
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -114,6 +114,20 @@ class _HubState extends State<_Hub> {
   String group = '';
   String teacher = '';
   bool unread = false;
+  final _noticeSearch = TextEditingController();
+  final _openNotices = <String>{};
+
+  @override
+  void dispose() {
+    _noticeSearch.dispose();
+    super.dispose();
+  }
+
+  void _clearNoticeFilters() => setState(() {
+    _noticeSearch.clear();
+    unread = false;
+  });
+
   bool get admin => data?['admin'] == true;
   List<_Row> rows(String name) => List<_Row>.from(data?[name] ?? const []);
   Map<String, String> labels(String name) => {
@@ -173,6 +187,10 @@ class _HubState extends State<_Hub> {
     String value,
     ValueChanged<String> change,
   ) => DropdownButtonFormField<String>(
+    itemHeight: null,
+    menuMaxHeight: 360,
+    borderRadius: const BorderRadius.all(Radius.circular(14)),
+    isDense: false,
     key: ValueKey('$title:$value'),
     initialValue: options.containsKey(value) ? value : null,
     isExpanded: true,
@@ -222,6 +240,8 @@ class _HubState extends State<_Hub> {
           }
 
           return AlertDialog(
+            insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+            actionsOverflowButtonSpacing: 8,
             scrollable: true,
             title: Text(
               notice
@@ -377,6 +397,8 @@ class _HubState extends State<_Hub> {
       await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
+          insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+          actionsOverflowButtonSpacing: 8,
           scrollable: true,
           title: Text(title),
           content: Text(text),
@@ -453,9 +475,11 @@ class _HubState extends State<_Hub> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Text(
-          data!['name'].toString(),
-          style: Theme.of(context).textTheme.titleLarge,
+        AcademicBanner(
+          icon: Icons.calendar_today_outlined,
+          label: 'Weekly timetable',
+          title: data!['name'].toString(),
+          detail: '${list.length} periods and breaks shown',
         ),
         const SizedBox(height: 18),
         select(
@@ -494,7 +518,17 @@ class _HubState extends State<_Hub> {
             for (final row in list.where((r) => r['weekday'] == day))
               Card(
                 child: ListTile(
-                  title: Text("${time(row)} • ${row['subject']}"),
+                  title: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(time(row), style: TextStyle(
+                        color: Theme.of(context).colorScheme.primary,
+                        fontWeight: FontWeight.bold,
+                      )),
+                      const SizedBox(height: 4),
+                      Text(row['subject'].toString()),
+                    ],
+                  ),
                   subtitle: Text(
                     [
                       classes[row['class_id']],
@@ -535,80 +569,141 @@ class _HubState extends State<_Hub> {
     );
   }
 
+  String _noticeTime(String sent) {
+    final parsed = DateTime.tryParse(sent);
+    if (parsed == null) return 'Date unavailable';
+    final local = parsed.toUtc().add(const Duration(hours: 5));
+    final date = MaterialLocalizations.of(context).formatMediumDate(local);
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '$date, ${two(local.hour)}:${two(local.minute)} PKT';
+  }
+
   Widget inbox() {
     final classes = labels('classes');
-    final list = rows('notices')
-        .where((r) => !unread || r['read'] != true)
-        .toList();
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        if (admin)
-          SchoolButton(
-            label: 'New announcement',
-            onPressed: () => edit(notice: true),
+    final notices = rows('notices');
+    final count = notices.where((r) => r['read'] != true).length;
+    final query = _noticeSearch.text.trim().toLowerCase();
+    final list = notices.where((r) {
+      final key = "${r['id']}-${r['revision']}";
+      if (unread && r['read'] == true && !_openNotices.contains(key)) return false;
+      return query.isEmpty ||
+          "${r['title']} ${r['body']}".toLowerCase().contains(query);
+    }).toList();
+    final colors = Theme.of(context).colorScheme;
+    return RefreshIndicator(
+      onRefresh: () => load(),
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        children: [
+          AcademicBanner(
+            icon: Icons.notifications_outlined,
+            label: 'School notices',
+            title: '$count unread',
+            detail: '${notices.length} announcements · Pull down to refresh',
           ),
-        SwitchListTile(
-          title: const Text('Unread only'),
-          value: unread,
-          onChanged: (v) => setState(() => unread = v),
-        ),
-        if (list.isEmpty)
-          Text(unread ? 'All caught up.' : 'No announcements yet.'),
-        for (final row in list)
-          Card(
-            child: ExpansionTile(
-              key: ValueKey("${row['id']}-${row['revision']}"),
-              leading: Icon(
-                row['read'] == true
-                    ? Icons.drafts_outlined
-                    : Icons.mark_email_unread_outlined,
+          const SizedBox(height: 16),
+          if (admin)
+            SchoolButton(
+              label: 'New announcement',
+              onPressed: () => edit(notice: true),
+            ),
+          if (admin) const SizedBox(height: 16),
+          TextField(
+            controller: _noticeSearch,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              labelText: 'Search notices',
+              prefixIcon: const Icon(Icons.search),
+              suffixIcon: _noticeSearch.text.isEmpty ? null : IconButton(
+                tooltip: 'Clear search',
+                icon: const Icon(Icons.close),
+                onPressed: () => setState(() => _noticeSearch.clear()),
               ),
-              title: Text(row['title'].toString()),
-              subtitle: Text(
-                "${classes[row['class_id']] ?? _targets[row['audience']]} • "
-                "${DateFormat('dd MMM yyyy, HH:mm').format(DateTime.parse(row['sent'] as String).toUtc().add(const Duration(hours: 5)))} PKT",
-              ),
-              onExpansionChanged: (open) {
-                if (open && row['read'] != true) {
-                  load('read', {'id': row['id']});
-                }
-              },
-              children: [
-                if (row['edited'] != null) const Text('Edited'),
-                if (admin)
-                  Wrap(
-                    children: [
-                      TextButton(
-                        onPressed: () => edit(notice: true, old: row),
-                        child: const Text('Edit'),
-                      ),
-                      TextButton(
-                        onPressed: () async {
-                          final ok = await confirm(
-                            'Delete announcement?',
-                            "Remove ${row['title']} from all inboxes?",
-                            'Delete',
-                          );
-                          if (ok && mounted) {
-                            await load('delete_notice', {
-                              'id': row['id'],
-                              'revision': row['revision'],
-                            });
-                          }
-                        },
-                        child: const Text('Delete'),
-                      ),
-                    ],
-                  ),
-                Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: SelectableText(row['body'].toString()),
-                ),
-              ],
             ),
           ),
-      ],
+          SwitchListTile(
+            title: const Text('Unread only'),
+            value: unread,
+            onChanged: (v) => setState(() => unread = v),
+          ),
+          if (list.isEmpty)
+            SchoolNotice(
+              notices.isEmpty ? 'No announcements yet.'
+                  : query.isNotEmpty ? 'No notices match your search.'
+                  : 'All caught up. You have no unread notices.',
+              icon: query.isEmpty ? Icons.drafts_outlined : Icons.search_off_rounded,
+              clearFilters: unread || query.isNotEmpty ? _clearNoticeFilters : null,
+            ),
+          for (final row in list)
+            Card(
+              key: ValueKey("${row['id']}-${row['revision']}"),
+              color: row['read'] == true ? colors.surface : colors.primaryContainer,
+              child: ExpansionTile(
+                initiallyExpanded: _openNotices.contains("${row['id']}-${row['revision']}"),
+                textColor: colors.onSurface,
+                collapsedTextColor: colors.onSurface,
+                leading: Icon(
+                  row['read'] == true
+                      ? Icons.drafts_outlined
+                      : Icons.mark_email_unread_outlined,
+                ),
+                title: Text(row['title'].toString(), style: TextStyle(
+                  fontWeight: row['read'] == true ? FontWeight.w500 : FontWeight.w800,
+                )),
+                subtitle: Text(
+                  "${classes[row['class_id']] ?? _targets[row['audience']]} • "
+                  "${_noticeTime(row['sent'].toString())}",
+                ),
+                onExpansionChanged: (open) {
+                  final key = "${row['id']}-${row['revision']}";
+                  setState(() {
+                    if (open) {
+                      _openNotices.add(key);
+                    } else {
+                      _openNotices.remove(key);
+                    }
+                  });
+                  if (open && row['read'] != true) {
+                    load('read', {'id': row['id']});
+                  }
+                },
+                children: [
+                  if (row['edited'] != null) const Text('Edited'),
+                  if (admin)
+                    Wrap(
+                      children: [
+                        TextButton(
+                          onPressed: () => edit(notice: true, old: row),
+                          child: const Text('Edit'),
+                        ),
+                        TextButton(
+                          onPressed: () async {
+                            final ok = await confirm(
+                              'Delete announcement?',
+                              "Remove ${row['title']} from all inboxes?",
+                              'Delete',
+                            );
+                            if (ok && mounted) {
+                              await load('delete_notice', {
+                                'id': row['id'],
+                                'revision': row['revision'],
+                              });
+                            }
+                          },
+                          child: const Text('Delete'),
+                        ),
+                      ],
+                    ),
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: SelectableText(row['body'].toString()),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
     );
   }
 
@@ -650,6 +745,8 @@ class _HubState extends State<_Hub> {
                 height: 4,
                 child: busy ? const SchoolProgress.line() : null,
               ),
+              if (busy && data == null)
+                const Expanded(child: SchoolSkeleton(label: 'Loading school hub')),
               if (error != null)
                 Expanded(
                   child: ListView(

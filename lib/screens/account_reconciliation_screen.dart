@@ -208,6 +208,8 @@ class _AccountReconciliationScreenState
             final difference = actual == null ? null : actual - expected;
 
             return AlertDialog(
+              insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+              actionsOverflowButtonSpacing: 8,
               title: Text(title),
 
               content: SizedBox(

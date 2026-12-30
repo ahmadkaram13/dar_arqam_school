@@ -50,6 +50,8 @@ class _DefaulterListScreenState extends State<DefaulterListScreen> {
     final copy = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        actionsOverflowButtonSpacing: 8,
         scrollable: true,
         title: const Text('Review reminder'),
         content: SelectableText(text),
@@ -231,7 +233,12 @@ class _DefaulterListScreenState extends State<DefaulterListScreen> {
                   onChanged: (v) =>
                       setState(() => search = v.trim().toLowerCase()),
                 ),
+                const SizedBox(height: 18),
                 DropdownButtonFormField<String>(
+                  itemHeight: null,
+                  menuMaxHeight: 360,
+                  borderRadius: const BorderRadius.all(Radius.circular(14)),
+                  isDense: false,
                   isExpanded: true,
                   initialValue: grade,
                   decoration: const InputDecoration(labelText: 'Class'),

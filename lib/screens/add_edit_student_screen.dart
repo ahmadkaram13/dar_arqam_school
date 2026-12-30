@@ -99,6 +99,10 @@ class _AddEditStudentScreenState extends ConsumerState<AddEditStudentScreen> {
               ),
             ),
             DropdownButtonFormField<String>(
+              itemHeight: null,
+              menuMaxHeight: 360,
+              borderRadius: const BorderRadius.all(Radius.circular(14)),
+              isDense: false,
               isExpanded: true,
               initialValue: _gender,
               decoration: const InputDecoration(labelText: 'Gender'),
@@ -135,6 +139,10 @@ class _AddEditStudentScreenState extends ConsumerState<AddEditStudentScreen> {
               children: [
                 Expanded(
                   child: DropdownButtonFormField<String>(
+                    itemHeight: null,
+                    menuMaxHeight: 360,
+                    borderRadius: const BorderRadius.all(Radius.circular(14)),
+                    isDense: false,
                     isExpanded: true,
                     initialValue: _grade,
                     decoration: const InputDecoration(labelText: 'Class'),
@@ -159,6 +167,10 @@ class _AddEditStudentScreenState extends ConsumerState<AddEditStudentScreen> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: DropdownButtonFormField<String>(
+                    itemHeight: null,
+                    menuMaxHeight: 360,
+                    borderRadius: const BorderRadius.all(Radius.circular(14)),
+                    isDense: false,
                     isExpanded: true,
                     initialValue: _section,
                     decoration: const InputDecoration(labelText: 'Section'),

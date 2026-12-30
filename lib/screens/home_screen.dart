@@ -1,3 +1,5 @@
+import '../services/school_access.dart';
+import '../services/supabase_service.dart';
 import 'package:get/get.dart';
 
 import '../controllers/auth_controller.dart';
@@ -62,30 +64,53 @@ class _HomeScreenState extends State<HomeScreen> {
               subtitle:
                   '${MaterialLocalizations.of(context).formatMediumDate(today)} · ${_finance ? 'Financial overview' : (session ?? 'Campus overview')}',
               children: [
-                DropdownButtonFormField<bool>(
-                  initialValue: _finance,
-                  isExpanded: true,
-                  borderRadius: BorderRadius.circular(18),
-                  decoration: InputDecoration(
-                    labelText: 'Dashboard',
-                    prefixIcon: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 220),
-                      child: Icon(
-                        _finance ? Icons.account_balance_wallet_outlined : Icons.dashboard_outlined,
-                        key: ValueKey(_finance),
-                      ),
+                LayoutBuilder(builder: (context, box) {
+                  final colors = Theme.of(context).colorScheme;
+                  return PopupMenuButton<bool>(
+                    tooltip: 'Switch dashboard',
+                    position: PopupMenuPosition.under,
+                    offset: const Offset(0, 6),
+                    constraints: BoxConstraints.tightFor(width: box.maxWidth),
+                    color: colors.surface,
+                    surfaceTintColor: Colors.transparent,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      side: BorderSide(color: colors.outlineVariant),
                     ),
-                  ),
-                  items: const [
-                    DropdownMenuItem(value: false, child: Text('Overview')),
-                    DropdownMenuItem(value: true, child: Text('Finance')),
-                  ],
-                  onChanged: (value) {
-                    if (value != null && value != _finance) setState(() => _finance = value);
-                  },
-                ),
+                    onSelected: (value) {
+                      if (value != _finance) setState(() => _finance = value);
+                    },
+                    itemBuilder: (_) => [
+                      for (final finance in [false, true])
+                        PopupMenuItem<bool>(
+                          value: finance,
+                          child: Row(children: [
+                            Icon(finance ? Icons.account_balance_wallet_outlined
+                                : Icons.dashboard_outlined, color: colors.primary),
+                            const SizedBox(width: 12),
+                            Expanded(child: Text(finance ? 'Finance' : 'Overview')),
+                            if (_finance == finance)
+                              Icon(Icons.check_rounded, color: colors.primary),
+                          ]),
+                        ),
+                    ],
+                    child: InputDecorator(
+                      isEmpty: false,
+                      decoration: InputDecoration(
+                        labelText: 'Dashboard',
+                        prefixIcon: Icon(_finance ? Icons.account_balance_wallet_outlined
+                            : Icons.dashboard_outlined),
+                        suffixIcon: const Icon(Icons.keyboard_arrow_down_rounded),
+                      ),
+                      child: Text(_finance ? 'Finance' : 'Overview',
+                          style: Theme.of(context).textTheme.titleMedium),
+                    ),
+                  );
+                }),
                 const SizedBox(height: 20),
                 if (!_finance) ...[
+                  if (SchoolAccess.adminRoles.contains(SchoolRoleScope.roleOf(context)))
+                    _SchoolSetup(hasStudents: students.isNotEmpty),
                   SchoolEntrance(
                     child: Container(
                       padding: const EdgeInsets.all(22),
@@ -155,7 +180,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         return const SchoolNotice('Unable to load attendance.', error: true);
                       }
                       if (!attendanceSnapshot.hasData) {
-                        return const LinearProgressIndicator();
+                        return const SchoolProgress.line();
                       }
                       final records = attendanceSnapshot.data!;
                       final counts = <String, int>{};
@@ -193,7 +218,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         return const SchoolNotice('Unable to load fees.', error: true);
                       }
                       if (!invoiceSnapshot.hasData) {
-                        return const LinearProgressIndicator();
+                        return const SchoolProgress.line();
                       }
                       final invoices = invoiceSnapshot.data!
                           .where((invoice) => ids.contains(invoice.studentId))
@@ -636,6 +661,106 @@ class _BreakdownState extends State<_Breakdown> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _SchoolSetup extends StatefulWidget {
+  const _SchoolSetup({required this.hasStudents});
+  final bool hasStudents;
+
+  @override
+  State<_SchoolSetup> createState() => _SchoolSetupState();
+}
+
+class _SchoolSetupState extends State<_SchoolSetup> {
+  static const steps = [
+    ('Activate an academic session', '/academic-sessions'),
+    ('Create a class', '/classes'),
+    ('Add a staff member', '/staff'),
+    ('Register a student', '/students'),
+  ];
+
+  late Future<List<bool>> checks = _load();
+
+  Future<List<bool>> _load() async {
+    final school = await Get.find<AuthController>().getActiveSchoolId();
+    Future<bool> exists(String table) async {
+      final query = SupabaseService.client.from(table)
+          .select('school_id').eq('school_id', school);
+      if (table == 'academic_sessions') {
+        final rows = await query.eq('is_active', true).limit(1);
+        return rows.isNotEmpty;
+      }
+      final rows = await query.limit(1);
+      return rows.isNotEmpty;
+    }
+
+    return Future.wait([
+      exists('academic_sessions'),
+      exists('classes'),
+      exists('staff_directory'),
+    ]);
+  }
+
+  void _refresh() => setState(() => checks = _load());
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<List<bool>>(
+      future: checks,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const LinearProgressIndicator();
+        }
+        if (snapshot.hasError) {
+          return ListTile(
+            title: const Text('Could not check school setup'),
+            trailing: IconButton(
+              tooltip: 'Retry setup check',
+              icon: const Icon(Icons.refresh),
+              onPressed: _refresh,
+            ),
+          );
+        }
+        final done = [...snapshot.data!, widget.hasStudents];
+        final count = done.where((v) => v).length;
+        if (count == steps.length) return const SizedBox.shrink();
+        final theme = Theme.of(context);
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: Card(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ListTile(
+                  title: Text('School setup', style: theme.textTheme.titleMedium),
+                  subtitle: Text('$count of ${steps.length} complete'),
+                  trailing: IconButton(
+                    tooltip: 'Refresh setup',
+                    onPressed: _refresh,
+                    icon: const Icon(Icons.refresh),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: LinearProgressIndicator(value: count / steps.length),
+                ),
+                for (var i = 0; i < steps.length; i++)
+                  if (!done[i])
+                    ListTile(
+                      title: Text(steps[i].$1),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () async {
+                        await Navigator.pushNamed(context, steps[i].$2);
+                        if (mounted) _refresh();
+                      },
+                    ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

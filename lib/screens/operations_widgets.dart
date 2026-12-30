@@ -104,6 +104,8 @@ class _OperationsListPageState extends ConsumerState<OperationsListPage> {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialog) => AlertDialog(
+          insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+          actionsOverflowButtonSpacing: 8,
           title: Text(widget.createLabel!),
           content: SingleChildScrollView(
             child: Column(
@@ -118,10 +120,14 @@ class _OperationsListPageState extends ConsumerState<OperationsListPage> {
                         : TextInputType.text,
                     decoration: InputDecoration(labelText: widget.fields[i]),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 18),
                 ],
                 if (widget.statuses.isNotEmpty)
                   DropdownButtonFormField<String>(
+                    itemHeight: null,
+                    menuMaxHeight: 360,
+                    borderRadius: const BorderRadius.all(Radius.circular(14)),
+                    isDense: false,
                     isExpanded: true,
                     initialValue: status,
                     decoration: const InputDecoration(labelText: 'Status'),
@@ -337,6 +343,10 @@ class _OperationsFormPageState extends ConsumerState<OperationsFormPage> {
               ],
               if (widget.statuses.isNotEmpty)
                 DropdownButtonFormField<String>(
+                  itemHeight: null,
+                  menuMaxHeight: 360,
+                  borderRadius: const BorderRadius.all(Radius.circular(14)),
+                  isDense: false,
                   isExpanded: true,
                   initialValue: _status ?? widget.statuses.first,
                   decoration: const InputDecoration(labelText: 'Status'),

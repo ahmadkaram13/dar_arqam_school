@@ -1,3 +1,4 @@
+import 'academic_banner.dart';
 import 'design_foundation.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -220,6 +221,9 @@ class _StudentPromotionScreenState extends State<StudentPromotionScreen> {
     final approved = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        actionsOverflowButtonSpacing: 8,
+        scrollable: true,
         title: Text(retained ? 'Confirm retention' : 'Confirm promotion'),
         content: Text(
           '${ids.length} student(s)\n${_sessionLabel(_sourceSession)} → ${_sessionLabel(_targetSession)}\n${_classLabel(_sourceClass)} → ${_classLabel(_targetClass)}\n\nConfirm the students actually attended the selected source session. Existing fees and attendance are not rewritten.',
@@ -280,6 +284,9 @@ class _StudentPromotionScreenState extends State<StudentPromotionScreen> {
     final approved = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        actionsOverflowButtonSpacing: 8,
+        scrollable: true,
         title: const Text('Correct promotion'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -287,7 +294,7 @@ class _StudentPromotionScreenState extends State<StudentPromotionScreen> {
             const Text(
               'Restore the original class assignment? Existing invoices and attendance will not be changed.',
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 18),
             TextField(
               maxLength: 500,
               maxLines: 3,
@@ -378,6 +385,10 @@ class _StudentPromotionScreenState extends State<StudentPromotionScreen> {
     String Function(Map<String, dynamic>) display,
     ValueChanged<String?> change,
   ) => DropdownButtonFormField<String>(
+    itemHeight: null,
+    menuMaxHeight: 360,
+    borderRadius: const BorderRadius.all(Radius.circular(14)),
+    isDense: false,
     key: ValueKey('$label:$value:${rows.length}'),
     initialValue: rows.any((r) => r['id'] == value) ? value : null,
     isExpanded: true,
@@ -424,42 +435,14 @@ class _StudentPromotionScreenState extends State<StudentPromotionScreen> {
         title: 'Student promotion',
         subtitle: 'Move students between academic sessions while preserving their records',
         children: [
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: SchoolColors.ink,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Row(
-              children: [
-                const Icon(
-                  Icons.school_outlined,
-                  color: SchoolColors.gold,
-                  size: 36,
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Destination academic session',
-                        style: TextStyle(color: Colors.white70),
-                      ),
-                      Text(
-                        _sessionLabel(_targetSession),
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 24,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+          AcademicBanner(
+            icon: Icons.school_outlined,
+            label: 'Destination academic session',
+            title: _loading ? 'Loading…' : _targetSession == null
+                ? 'No active session' : _sessionLabel(_targetSession),
+            detail: _showHistory ? 'Promotion history'
+                : _sourceSession == null ? 'Select the previous session to begin.'
+                : 'From ${_sessionLabel(_sourceSession)}',
           ),
           const SizedBox(height: 16),
           _partitions([
@@ -646,10 +629,15 @@ class _StudentPromotionScreenState extends State<StudentPromotionScreen> {
               ),
             ]),
             const SizedBox(height: 12),
+            Text('${_selected.length} selected out of 100 allowed · ${visible.length} visible',
+                style: Theme.of(context).textTheme.titleSmall),
+            const SizedBox(height: 10),
             if (visible.isEmpty)
-              const Padding(
-                padding: EdgeInsets.all(16),
-                child: Text('No eligible students in the selected class.'),
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(_sourceClass == null ? 'Choose the current class.'
+                    : _search.text.trim().isNotEmpty ? 'No matching students.'
+                    : 'No eligible students in the selected class.'),
               ),
             for (final r in visible)
               Card(

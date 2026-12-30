@@ -192,6 +192,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AlertDialog(
+          insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+          actionsOverflowButtonSpacing: 8,
           title: const Text('New broadcast'),
           content: Form(
             key: formKey,
@@ -200,6 +202,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   DropdownButtonFormField<String>(
+                    itemHeight: null,
+                    menuMaxHeight: 360,
+                    borderRadius: const BorderRadius.all(Radius.circular(14)),
+                    isDense: false,
                     isExpanded: true,
                     initialValue: audience,
                     decoration: const InputDecoration(labelText: 'Audience'),
@@ -215,6 +221,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     onChanged: (value) =>
                         setDialogState(() => audience = value ?? audience),
                   ),
+                  const SizedBox(height: 18),
                   TextFormField(
                     controller: titleController,
                     decoration: const InputDecoration(labelText: 'Title'),
@@ -222,6 +229,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         ? 'Enter a title'
                         : null,
                   ),
+                  const SizedBox(height: 18),
                   TextFormField(
                     controller: bodyController,
                     maxLines: 4,
@@ -230,7 +238,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         ? 'Enter a message'
                         : null,
                   ),
+                  const SizedBox(height: 18),
                   DropdownButtonFormField<String>(
+                    itemHeight: null,
+                    menuMaxHeight: 360,
+                    borderRadius: const BorderRadius.all(Radius.circular(14)),
+                    isDense: false,
                     isExpanded: true,
                     initialValue: priority,
                     decoration: const InputDecoration(labelText: 'Priority'),

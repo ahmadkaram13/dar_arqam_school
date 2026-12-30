@@ -63,6 +63,8 @@ class _RecurringConcessionsScreenState
     return await showDialog<bool>(
           context: context,
           builder: (ctx) => AlertDialog(
+            insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+            actionsOverflowButtonSpacing: 8,
             scrollable: true,
             title: Text(title),
             content: Text(description),
@@ -227,7 +229,12 @@ class _RecurringConcessionsScreenState
                       'One rule per month. Fixed amounts are capped at the '
                       'invoice total. Percentages round to the nearest rupee.',
                     ),
+                    const SizedBox(height: 18),
                     DropdownButtonFormField<String>(
+                      itemHeight: null,
+                      menuMaxHeight: 360,
+                      borderRadius: const BorderRadius.all(Radius.circular(14)),
+                      isDense: false,
                       initialValue: reason,
                       isExpanded: true,
                       decoration: const InputDecoration(labelText: 'Reason'),
@@ -238,6 +245,7 @@ class _RecurringConcessionsScreenState
                       onChanged: (v) => setState(() => reason = v ?? reason),
                     ),
                     if (reason == reasons.first) ...[
+                      const SizedBox(height: 18),
                       TextField(
                         controller: sibling,
                         decoration: const InputDecoration(
@@ -267,7 +275,12 @@ class _RecurringConcessionsScreenState
                             : 'Monthly discount (PKR)',
                       ),
                     ),
+                    const SizedBox(height: 18),
                     DropdownButtonFormField<int>(
+                      itemHeight: null,
+                      menuMaxHeight: 360,
+                      borderRadius: const BorderRadius.all(Radius.circular(14)),
+                      isDense: false,
                       isExpanded: true,
                       key: ValueKey('start-$base-$start'),
                       initialValue: start,
@@ -280,7 +293,12 @@ class _RecurringConcessionsScreenState
                       ],
                       onChanged: (v) => setState(() => start = v ?? start),
                     ),
+                    const SizedBox(height: 18),
                     DropdownButtonFormField<int>(
+                      itemHeight: null,
+                      menuMaxHeight: 360,
+                      borderRadius: const BorderRadius.all(Radius.circular(14)),
+                      isDense: false,
                       key: ValueKey('duration-$duration'),
                       initialValue: duration,
                       isExpanded: true,

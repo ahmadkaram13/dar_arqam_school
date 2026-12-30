@@ -171,10 +171,14 @@ ThemeData _theme(Brightness brightness) {
       horizontalMargin: 16,
       dividerThickness: 1,
     ),
-    popupMenuTheme: PopupMenuThemeData(shape: panel, color: scheme.surface),
+    popupMenuTheme: PopupMenuThemeData(
+      shape: panel, color: scheme.surface, elevation: 5,
+      surfaceTintColor: Colors.transparent,
+    ),
     dialogTheme: DialogThemeData(
       backgroundColor: scheme.surface,
       shape: panel,
+      actionsPadding: const EdgeInsets.fromLTRB(18, 8, 18, 18),
       titleTextStyle: text.titleLarge?.copyWith(
         color: scheme.onSurface,
         fontWeight: FontWeight.w800,
@@ -225,7 +229,19 @@ ThemeData _theme(Brightness brightness) {
     ),
     filledButtonTheme: FilledButtonThemeData(style: raised),
     elevatedButtonTheme: ElevatedButtonThemeData(style: raised),
-    outlinedButtonTheme: OutlinedButtonThemeData(style: action),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: action.copyWith(
+        side: WidgetStateProperty.resolveWith<BorderSide>((states) {
+          final focused = states.contains(WidgetState.focused);
+          return BorderSide(
+            color: states.contains(WidgetState.disabled)
+                ? scheme.outlineVariant
+                : focused ? scheme.primary : scheme.primary.withValues(alpha: .58),
+            width: focused ? 2 : 1,
+          );
+        }),
+      ),
+    ),
     textButtonTheme: TextButtonThemeData(
       style: action.copyWith(
         minimumSize: const WidgetStatePropertyAll(Size(48, 48)),
@@ -280,7 +296,17 @@ ThemeData _theme(Brightness brightness) {
     ),
     inputDecorationTheme: InputDecorationTheme(
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-      errorMaxLines: 4,
+      errorMaxLines: 6,
+      helperMaxLines: 4,
+      alignLabelWithHint: true,
+      floatingLabelStyle: WidgetStateTextStyle.resolveWith((states) {
+        final color = states.contains(WidgetState.error)
+            ? scheme.error
+            : states.contains(WidgetState.focused)
+            ? scheme.primary
+            : scheme.onSurfaceVariant;
+        return TextStyle(color: color, fontWeight: FontWeight.w700);
+      }),
       errorBorder: border.copyWith(borderSide: BorderSide(color: scheme.error)),
       focusedErrorBorder: border.copyWith(
         borderSide: BorderSide(color: scheme.error, width: 2),
@@ -327,9 +353,9 @@ class PageContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: EdgeInsets.symmetric(
-        horizontal: SchoolLayout.gutter(context),
-        vertical: 18,
+      padding: EdgeInsets.fromLTRB(
+        SchoolLayout.gutter(context), 18, SchoolLayout.gutter(context),
+        18 + MediaQuery.paddingOf(context).bottom,
       ),
       children: [
         SchoolEntrance(

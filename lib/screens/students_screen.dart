@@ -92,6 +92,10 @@ class _StudentsScreenState extends State<StudentsScreen> {
           LayoutBuilder(
             builder: (context, box) {
               final filter = DropdownButtonFormField<String>(
+                itemHeight: null,
+                menuMaxHeight: 360,
+                borderRadius: const BorderRadius.all(Radius.circular(14)),
+                isDense: false,
                 initialValue: _grade,
                 isExpanded: true,
                 decoration: const InputDecoration(

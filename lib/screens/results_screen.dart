@@ -1,3 +1,4 @@
+import 'academic_banner.dart';
 import 'school_theme.dart';
 import 'campus_controls.dart';
 
@@ -66,6 +67,9 @@ class _ResultsState extends State<ResultsScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        actionsOverflowButtonSpacing: 8,
+        scrollable: true,
         title: Text(title),
         content: Text(text),
         actions: [
@@ -98,14 +102,21 @@ class _ResultsState extends State<ResultsScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        actionsOverflowButtonSpacing: 8,
         scrollable: true,
         title: const Text('New exam paper'),
         content: Form(
           key: form,
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            spacing: 18,
             children: [
               DropdownButtonFormField<String>(
+                itemHeight: null,
+                menuMaxHeight: 360,
+                borderRadius: const BorderRadius.all(Radius.circular(14)),
+                isDense: false,
                 isExpanded: true,
                 decoration: const InputDecoration(labelText: 'Class'),
                 items: [
@@ -169,6 +180,8 @@ class _ResultsState extends State<ResultsScreen> {
     final result = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        actionsOverflowButtonSpacing: 8,
         scrollable: true,
         title: Text("${student['name']} • ${e['subject']}"),
         content: Form(
@@ -348,6 +361,13 @@ class _ResultsState extends State<ResultsScreen> {
             ),
             if (error != null) CampusRetry(error!, () => run()),
             if (data['staff'] == true) ...[
+              AcademicBanner(
+                icon: Icons.assignment_outlined,
+                label: 'Examinations',
+                title: "${rows('exams').length} exam papers",
+                detail: "${rows('classes').length} classes available",
+              ),
+              const SizedBox(height: 16),
               if (admin) ...[
                 if (data['term'] == null)
                   const Text('Activate an academic session first.')

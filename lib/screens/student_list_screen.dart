@@ -86,8 +86,12 @@ class _StudentListScreenState extends State<StudentListScreen> {
               border: OutlineInputBorder(),
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 18),
           DropdownButtonFormField<String>(
+            itemHeight: null,
+            menuMaxHeight: 360,
+            borderRadius: const BorderRadius.all(Radius.circular(14)),
+            isDense: false,
             isExpanded: true,
             initialValue: _selectedClass,
             decoration: InputDecoration(

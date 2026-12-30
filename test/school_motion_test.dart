@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  testWidgets('welcome clears and the dashboard action fires once', (tester) async {
+  testWidgets('dashboard accepts taps immediately without a welcome overlay', (tester) async {
     var count = 0;
     await tester.pumpWidget(MaterialApp(
       theme: schoolDarkTheme,
@@ -15,8 +15,6 @@ void main() {
         ),
       )),
     ));
-    expect(find.text('Welcome back'), findsOneWidget);
-    await tester.pumpAndSettle();
     expect(find.text('Welcome back'), findsNothing);
     await tester.tap(find.text('Open fees'));
     await tester.pumpAndSettle();

@@ -32,6 +32,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       await showDialog<void>(
         context: context,
         builder: (dialogContext) => AlertDialog(
+          insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+          actionsOverflowButtonSpacing: 8,
+          scrollable: true,
           title: const Text('Check Your Email'),
           content: const Text(
             'If an account exists for this email, '

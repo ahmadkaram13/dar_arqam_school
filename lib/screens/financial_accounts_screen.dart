@@ -1,3 +1,4 @@
+import 'finance_widgets.dart';
 import 'design_foundation.dart';
 import 'fund_transfer_dialog.dart';
 
@@ -229,6 +230,9 @@ class _FinancialAccountsScreenState extends State<FinancialAccountsScreen> {
       final ok = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
+          insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+          actionsOverflowButtonSpacing: 8,
+          scrollable: true,
           title: Text('$label ${row['account_name']}?'),
           content: Text(
             active
@@ -318,6 +322,8 @@ class _FinancialAccountsScreenState extends State<FinancialAccountsScreen> {
       await showDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog(
+          insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+          actionsOverflowButtonSpacing: 8,
           title: const Text('Recent account changes'),
           content: SizedBox(
             width: 460,
@@ -397,6 +403,8 @@ class _FinancialAccountsScreenState extends State<FinancialAccountsScreen> {
         barrierDismissible: false,
         builder: (ctx) => StatefulBuilder(
           builder: (ctx, change) => AlertDialog(
+            insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+            actionsOverflowButtonSpacing: 8,
             scrollable: true,
             title: const Text('Review opening balances'),
             content: SizedBox(
@@ -554,7 +562,10 @@ class _FinancialAccountsScreenState extends State<FinancialAccountsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, color: color, size: 28),
+            CircleAvatar(
+              backgroundColor: color.withValues(alpha: .12),
+              child: Icon(icon, color: color, size: 24),
+            ),
 
             const SizedBox(height: 12),
 
@@ -630,55 +641,11 @@ class _FinancialAccountsScreenState extends State<FinancialAccountsScreen> {
             ),
 
           if (!_loading && _error == null) ...[
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(22),
-              decoration: BoxDecoration(
-                color: SchoolColors.ink,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Icon(
-                    Icons.account_balance_wallet_rounded,
-                    color: SchoolColors.gold,
-                    size: 34,
-                  ),
-
-                  const SizedBox(height: 14),
-
-                  Text(
-                    _locked ? 'TOTAL AVAILABLE FUNDS' : 'TOTAL OPENING BALANCE',
-                    style: TextStyle(
-                      color: SchoolColors.gold,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 1.2,
-                    ),
-                  ),
-
-                  const SizedBox(height: 10),
-
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      _money(_grandTotal),
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 31,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(height: 10),
-
-                  Text(
-                    '${_accounts.length} active accounts',
-                    style: const TextStyle(color: Colors.white70),
-                  ),
-                ],
-              ),
+            FinanceSummary(
+              icon: Icons.account_balance_wallet_rounded,
+              title: _locked ? 'Total available funds' : 'Total opening balance',
+              amount: _money(_grandTotal),
+              note: '${_accounts.length} active accounts',
             ),
 
             const SizedBox(height: 18),
@@ -688,7 +655,7 @@ class _FinancialAccountsScreenState extends State<FinancialAccountsScreen> {
                 final columns = SchoolLayout.columns(
                   context,
                   constraints.maxWidth,
-                  minWidth: 164,
+                  minWidth: 196,
                 );
 
                 final width =
@@ -822,30 +789,13 @@ class _FinancialAccountsScreenState extends State<FinancialAccountsScreen> {
 
             for (final account in _accounts)
               Card(
-                child: ListTile(
-                  contentPadding: const EdgeInsets.all(12),
-
-                  leading: CircleAvatar(
-                    backgroundColor: SchoolColors.blue.withValues(alpha: .10),
-                    child: Icon(
-                      _accountIcon(account['account_kind'].toString()),
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                  ),
-
-                  title: Text(
-                    account['account_name'].toString(),
-                    style: const TextStyle(fontWeight: FontWeight.bold),
-                  ),
-
-                  subtitle: Text(
-                    '${accountTypes[account['account_kind']]}\n'
-                    '${_money((account['current_balance_pkr'] as num).toInt())}',
-                  ),
-
-                  isThreeLine: true,
-
-                  trailing: !canManage
+                child: FinanceEntry(
+                  icon: _accountIcon(account['account_kind'].toString()),
+                  title: account['account_name'].toString(),
+                  detail: accountTypes[account['account_kind']] ?? 'Account',
+                  label: 'Current balance',
+                  amount: _money((account['current_balance_pkr'] as num).toInt()),
+                  action: !canManage
                       ? null
                       : !_locked
                       ? IconButton(
@@ -992,6 +942,8 @@ class _FinancialAccountEditorState extends State<_FinancialAccountEditor> {
           final confirmed = await showDialog<bool>(
             context: context,
             builder: (ctx) => AlertDialog(
+              insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+              actionsOverflowButtonSpacing: 8,
               scrollable: true,
               title: const Text('Confirm opening funds'),
               content: Text(
@@ -1082,6 +1034,8 @@ class _FinancialAccountEditorState extends State<_FinancialAccountEditor> {
       canPop: !_saving,
 
       child: AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        actionsOverflowButtonSpacing: 8,
         title: Text(
           widget.existing == null
               ? 'Add Financial Account'
@@ -1103,6 +1057,10 @@ class _FinancialAccountEditorState extends State<_FinancialAccountEditor> {
                 children: [
                   if (!_rename)
                     DropdownButtonFormField<String>(
+                      itemHeight: null,
+                      menuMaxHeight: 360,
+                      borderRadius: const BorderRadius.all(Radius.circular(14)),
+                      isDense: false,
                       initialValue: _type,
 
                       isExpanded: true,

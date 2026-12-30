@@ -77,6 +77,9 @@ class _MonthlyBillingScreenState extends State<MonthlyBillingScreen> {
     final agreed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        actionsOverflowButtonSpacing: 8,
+        scrollable: true,
         title: Text(title),
         content: Text(message),
         actions: [

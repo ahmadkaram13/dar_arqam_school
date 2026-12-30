@@ -54,6 +54,8 @@ class _FeeConcessionDialogState extends State<FeeConcessionDialog> {
     );
     final money = SchoolFinance.pkr;
     return AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      actionsOverflowButtonSpacing: 8,
       scrollable: true,
       icon: const Icon(Icons.discount_outlined),
       title: const Text('Invoice discount'),
@@ -74,6 +76,10 @@ class _FeeConcessionDialogState extends State<FeeConcessionDialog> {
               ),
             const SizedBox(height: 16),
             DropdownButtonFormField<String>(
+              itemHeight: null,
+              menuMaxHeight: 360,
+              borderRadius: const BorderRadius.all(Radius.circular(14)),
+              isDense: false,
               initialValue: type,
               isExpanded: true,
               decoration: const InputDecoration(
@@ -89,6 +95,7 @@ class _FeeConcessionDialogState extends State<FeeConcessionDialog> {
                 type = v ?? type;
               }),
             ),
+            if (sibling) const SizedBox(height: 18),
             if (sibling)
               TextField(
                 decoration: InputDecoration(

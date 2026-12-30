@@ -109,6 +109,8 @@ class _OperationsState extends State<OperationsScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        actionsOverflowButtonSpacing: 8,
         title: Text(title),
         content: SingleChildScrollView(
           child: Form(
@@ -129,6 +131,10 @@ class _OperationsState extends State<OperationsScreen> {
                   ),
                 ] else if (action == 'draft') ...[
                   DropdownButtonFormField<String>(
+                    itemHeight: null,
+                    menuMaxHeight: 360,
+                    borderRadius: const BorderRadius.all(Radius.circular(14)),
+                    isDense: false,
                     isExpanded: true,
                     decoration: const InputDecoration(
                       labelText: 'Staff member',
@@ -249,6 +255,9 @@ class _OperationsState extends State<OperationsScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        actionsOverflowButtonSpacing: 8,
+        scrollable: true,
         title: Text('$label?'),
         content: Text(
           "${row['staff_name']} · ${row['month'].toString().substring(0, 7)}\n"

@@ -1,3 +1,4 @@
+import 'directory_profile.dart';
 import 'design_foundation.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -205,6 +206,11 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                 ),
               ),
               DropdownButtonFormField<String>(
+                itemHeight: null,
+                menuMaxHeight: 360,
+                borderRadius: const BorderRadius.all(Radius.circular(14)),
+                isDense: false,
+                key: ValueKey(_statusFilter),
                 initialValue: _statusFilter,
                 isExpanded: true,
                 decoration: const InputDecoration(
@@ -245,23 +251,15 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
           if (_loading)
             const Center(child: SchoolProgress())
           else if (_error != null)
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  children: [
-                    Text('Unable to load staff: $_error'),
-                    TextButton(onPressed: _load, child: const Text('Retry')),
-                  ],
-                ),
-              ),
-            )
+            SchoolNotice('Staff records could not be loaded.', error: true, retry: _load)
           else if (visible.isEmpty)
-            const Card(
-              child: Padding(
-                padding: EdgeInsets.all(24),
-                child: Text('No matching staff records.'),
-              ),
+            SchoolNotice(
+              _rows.isEmpty ? 'No staff records yet.' : 'No staff match these filters.',
+              icon: Icons.badge_outlined,
+              clearFilters: _rows.isEmpty ? null : () => setState(() {
+                _search.clear();
+                _statusFilter = 'all';
+              }),
             )
           else
             for (final r in visible) _staffCard(r),
@@ -298,75 +296,41 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
     ),
   );
 
-  Widget _staffCard(Map<String, dynamic> r) => Card(
-    margin: const EdgeInsets.only(bottom: 12),
-    child: Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              CircleAvatar(
-                backgroundColor: SchoolColors.gold,
-                child: Icon(
-                  Icons.person_outline,
-                  color: Theme.of(context).colorScheme.onSurface,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  r['full_name'].toString(),
-                  style: const TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-              IconButton(
-                tooltip: 'Edit staff',
-                onPressed: _saving ? null : () => _edit(r),
-                icon: Icon(
-                  Icons.edit_outlined,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-              ),
-            ],
-          ),
-          const Divider(),
-          _StaffPartitions(
-            children: [
-              _detail('Designation', r['job_role']),
-              _detail('Employment status', r['status']),
-              _detail('Mobile', r['contact']),
-              _detail("Father's name", r['father_name']),
-              _detail('Qualification', r['qualification']),
-              _detail('Address', r['residential_address']),
-            ],
-          ),
-        ],
+  Future<void> _openProfile(Map<String, dynamic> row) async {
+    final edit = await Navigator.of(context).push<bool>(MaterialPageRoute<bool>(
+      builder: (_) => DirectoryProfile(
+        title: 'Staff profile',
+        name: profileValue(row['full_name']),
+        subtitle: profileValue(row['job_role']),
+        section: 'Employment',
+        fields: {
+          'Employment status': profileValue(row['status']),
+          'Qualification': profileValue(row['qualification']),
+        },
+        loadContacts: () async => {
+          "Father's name": profileValue(row['father_name']),
+          'Mobile': profileValue(row['contact']),
+          'Address': profileValue(row['residential_address']),
+        },
+        editLabel: 'Edit staff',
+      ),
+    ));
+    if (mounted && edit == true) await _edit(row);
+  }
+
+  Widget _staffCard(Map<String, dynamic> r) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: DirectoryEntry(
+      name: profileValue(r['full_name']),
+      subtitle: profileValue(r['job_role']),
+      caption: profileValue(r['status']),
+      onOpen: () => _openProfile(r),
+      action: IconButton(
+        tooltip: 'Edit staff',
+        onPressed: _saving ? null : () => _edit(r),
+        icon: const Icon(Icons.edit_outlined),
       ),
     ),
-  );
-
-  Widget _detail(String label, dynamic value) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(
-        label,
-        style: TextStyle(
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
-          fontSize: 12,
-        ),
-      ),
-      const SizedBox(height: 4),
-      Text(
-        value == null || value.toString().trim().isEmpty
-            ? 'Not provided'
-            : value.toString(),
-      ),
-    ],
   );
 }
 
@@ -497,6 +461,8 @@ class _StaffEditorState extends State<_StaffEditor> {
   Widget build(BuildContext context) => PopScope(
     canPop: !busy,
     child: AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      actionsOverflowButtonSpacing: 8,
       title: Text(widget.row == null ? 'Add staff' : 'Edit staff'),
       content: SizedBox(
         width: 420,
@@ -513,7 +479,7 @@ class _StaffEditorState extends State<_StaffEditor> {
                   decoration: const InputDecoration(labelText: 'Full name'),
                   validator: checkName,
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 18),
                 TextFormField(
                   controller: role,
                   enabled: !busy,
@@ -521,7 +487,7 @@ class _StaffEditorState extends State<_StaffEditor> {
                   decoration: const InputDecoration(labelText: 'Job role'),
                   validator: checkRole,
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 18),
                 TextFormField(
                   controller: contact,
                   enabled: !busy,
@@ -538,7 +504,7 @@ class _StaffEditorState extends State<_StaffEditor> {
                       ? null
                       : 'Enter an 11-digit mobile number starting 03',
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 18),
                 TextFormField(
                   controller: father,
                   enabled: !busy,
@@ -550,7 +516,7 @@ class _StaffEditorState extends State<_StaffEditor> {
                   ),
                   validator: checkFather,
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 18),
                 TextFormField(
                   controller: address,
                   enabled: !busy,
@@ -564,7 +530,7 @@ class _StaffEditorState extends State<_StaffEditor> {
                       ? 'Enter a residential address'
                       : null,
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 18),
                 TextFormField(
                   controller: qualification,
                   enabled: !busy,
@@ -575,8 +541,12 @@ class _StaffEditorState extends State<_StaffEditor> {
                   ),
                   validator: checkQualification,
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 18),
                 DropdownButtonFormField<String>(
+                  itemHeight: null,
+                  menuMaxHeight: 360,
+                  borderRadius: const BorderRadius.all(Radius.circular(14)),
+                  isDense: false,
                   isExpanded: true,
                   initialValue: status,
                   decoration: const InputDecoration(
@@ -633,7 +603,7 @@ class _StaffPartitions extends StatelessWidget {
           : constraints.maxWidth >= 520
           ? 2
           : 1;
-      const gap = 12.0;
+      const gap = 18.0;
       final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
       return Wrap(
         spacing: gap,

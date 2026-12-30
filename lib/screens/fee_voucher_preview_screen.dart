@@ -44,8 +44,12 @@ class _FeeVoucherPreviewScreenState extends State<FeeVoucherPreviewScreen> {
           'Voucher preview',
           style: Theme.of(context).textTheme.headlineSmall,
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 18),
         DropdownButtonFormField<int>(
+          itemHeight: null,
+          menuMaxHeight: 360,
+          borderRadius: const BorderRadius.all(Radius.circular(14)),
+          isDense: false,
           isExpanded: true,
           initialValue: _copy,
           decoration: const InputDecoration(labelText: 'Voucher copy'),

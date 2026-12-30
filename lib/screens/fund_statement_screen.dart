@@ -604,6 +604,10 @@ class _FundStatementScreenState extends State<FundStatementScreen> {
           const SizedBox(height: 16),
         ],
         DropdownButtonFormField<String>(
+          itemHeight: null,
+          menuMaxHeight: 360,
+          borderRadius: const BorderRadius.all(Radius.circular(14)),
+          isDense: false,
           key: ValueKey(_accountId),
           initialValue: _accountId ?? 'all',
           isExpanded: true,
@@ -672,8 +676,12 @@ class _FundStatementScreenState extends State<FundStatementScreen> {
           'Transaction history',
           style: TextStyle(fontWeight: FontWeight.bold, fontSize: 19),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 18),
         DropdownButtonFormField<String>(
+          itemHeight: null,
+          menuMaxHeight: 360,
+          borderRadius: const BorderRadius.all(Radius.circular(14)),
+          isDense: false,
           isExpanded: true,
           initialValue: _filter,
           decoration: const InputDecoration(

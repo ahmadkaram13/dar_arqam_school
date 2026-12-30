@@ -1,3 +1,4 @@
+import 'academic_banner.dart';
 import 'design_foundation.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -37,6 +38,7 @@ class ClassManagementScreen extends StatefulWidget {
 }
 
 class _ClassManagementScreenState extends State<ClassManagementScreen> {
+  String _query = '';
   late Future<List<Map<String, dynamic>>> _rows;
   bool _busy = false;
   @override
@@ -90,6 +92,7 @@ class _ClassManagementScreenState extends State<ClassManagementScreen> {
           onPressed: _busy ? null : _refresh,
           child: const Text('Refresh'),
         ),
+        const SizedBox(height: 12),
         FutureBuilder<List<Map<String, dynamic>>>(
           future: _rows,
           builder: (context, snapshot) {
@@ -102,18 +105,41 @@ class _ClassManagementScreenState extends State<ClassManagementScreen> {
                 error: true,
               );
             }
-            final rows = snapshot.data ?? [];
+            final rows = snapshot.data ?? <Map<String, dynamic>>[];
+            final visible = rows.where((row) =>
+                SchoolClasses.label(row).toLowerCase().contains(_query)).toList();
+            final grades = rows.map((r) => r['grade_name']).toSet().length;
             return Column(
               children: [
+                AcademicBanner(
+                  icon: Icons.class_outlined,
+                  label: 'Class directory',
+                  title: '${rows.length} class sections',
+                  detail: '$grades grades · ${visible.length} matching sections',
+                ),
+                const SizedBox(height: 18),
+                TextField(
+                  onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
+                  decoration: const InputDecoration(
+                    labelText: 'Find a grade or section',
+                    prefixIcon: Icon(Icons.search),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                if (visible.isEmpty && rows.isNotEmpty)
+                  const SchoolNotice('No matching classes.'),
                 if (rows.isEmpty)
                   const SchoolNotice(
                     'No classes yet.',
                     icon: Icons.class_outlined,
                   ),
-                for (final row in rows)
+                for (final row in visible)
                   Card(
                     child: ListTile(
-                      leading: const Icon(Icons.class_outlined),
+                      leading: const CircleAvatar(
+                        backgroundColor: SchoolColors.gold,
+                        child: Icon(Icons.class_outlined, color: SchoolColors.ink),
+                      ),
                       title: Text(SchoolClasses.label(row)),
                     ),
                   ),
@@ -146,6 +172,9 @@ class _ClassEditorState extends State<_ClassEditor> {
   String? _required(String? v) => (v ?? '').trim().isEmpty ? 'Required' : null;
   @override
   Widget build(BuildContext context) => AlertDialog(
+    insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+    actionsOverflowButtonSpacing: 8,
+    scrollable: true,
     title: const Text('Add class'),
     content: Form(
       key: _form,
@@ -160,6 +189,7 @@ class _ClassEditorState extends State<_ClassEditor> {
               hintText: 'Grade 2',
             ),
           ),
+          const SizedBox(height: 18),
           TextFormField(
             controller: _section,
             validator: _required,

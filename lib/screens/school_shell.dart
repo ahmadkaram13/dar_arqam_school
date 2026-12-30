@@ -1,3 +1,4 @@
+import 'dart:ui' show ImageFilter;
 import 'campus_hub.dart';
 import 'design_foundation.dart';
 
@@ -67,7 +68,9 @@ class SchoolPage extends StatelessWidget {
       (index) => currentRoute == _paths[index],
     );
 
+    final behindDock = child is PageContent && destinations.length >= 2;
     return Scaffold(
+      extendBody: behindDock,
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         leading: leading,
@@ -130,6 +133,9 @@ class SchoolPage extends StatelessWidget {
               final leave = await showDialog<bool>(
                 context: context,
                 builder: (dialog) => AlertDialog(
+                  insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+                  actionsOverflowButtonSpacing: 8,
+                  scrollable: true,
                   icon: const Icon(Icons.logout_rounded),
                   title: const Text('Sign out?'),
                   content: const Text(
@@ -170,6 +176,7 @@ class SchoolPage extends StatelessWidget {
       body: Semantics(
         label: title,
         child: SafeArea(
+          bottom: !behindDock,
           child: Align(
             alignment: Alignment.topCenter,
             child: ConstrainedBox(
@@ -181,14 +188,10 @@ class SchoolPage extends StatelessWidget {
       ),
       bottomNavigationBar: destinations.length < 2
           ? null
-          : NavigationBar(
-              labelBehavior:
-                  MediaQuery.sizeOf(context).width < 420 ||
-                      MediaQuery.textScalerOf(context).scale(14) > 17
-                  ? NavigationDestinationLabelBehavior.onlyShowSelected
-                  : NavigationDestinationLabelBehavior.alwaysShow,
-              selectedIndex: selected < 0 ? 0 : selected,
-              onDestinationSelected: (index) {
+          : SchoolGlassDock(
+              items: destinations,
+              selected: selected,
+              onTap: (index) {
                 final path = _paths[destinations[index]];
 
                 if (currentRoute == path) return;
@@ -199,14 +202,217 @@ class SchoolPage extends StatelessWidget {
                   (route) => route.settings.name == '/',
                 );
               },
-              destinations: [
-                for (final index in destinations)
-                  NavigationDestination(
-                    icon: Icon(_icons[index]),
-                    label: _labels[index],
-                  ),
-              ],
             ),
+    );
+  }
+}
+
+class SchoolGlassDock extends StatefulWidget {
+  const SchoolGlassDock({
+    super.key,
+    required this.items,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final List<int> items;
+  final int selected;
+  final ValueChanged<int> onTap;
+
+  @override
+  State<SchoolGlassDock> createState() => _SchoolGlassDockState();
+}
+
+class _SchoolGlassDockState extends State<SchoolGlassDock> {
+  int? preview;
+  List<int> get items => widget.items;
+  int get selected => preview ?? widget.selected;
+  void onTap(int index) {
+    if (index != widget.selected) widget.onTap(index);
+  }
+
+  void cancel() {
+    if (preview != null) setState(() => preview = null);
+  }
+
+  @override
+  void didUpdateWidget(covariant SchoolGlassDock oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.selected != widget.selected ||
+        oldWidget.items.join(',') != items.join(',')) {
+      preview = null;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final duration = media.disableAnimations
+        ? Duration.zero
+        : Duration(milliseconds: preview == null ? 220 : 95);
+    final shape = BorderRadius.circular(46);
+    return SafeArea(
+      top: false,
+      minimum: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+      child: Center(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 590),
+          child: LayoutBuilder(builder: (context, box) {
+            final width = (box.maxWidth - 10) / items.length;
+            final labeled = width >= media.textScaler.scale(11) * 5.8;
+            final height = labeled ? 72.0 : 68.0;
+            final rtl = Directionality.of(context) == TextDirection.rtl;
+            int? hit(Offset point) {
+              if (point.dx < 0 || point.dx >= box.maxWidth ||
+                  point.dy < 0 || point.dy >= height) return null;
+              final index = ((point.dx - 5) / width).floor().clamp(0, items.length - 1).toInt();
+              return rtl ? items.length - 1 - index : index;
+            }
+
+            void track(Offset point) {
+              final next = hit(point);
+              if (preview != next) setState(() => preview = next);
+            }
+
+            void drop(Offset point) {
+              final target = hit(point);
+              cancel();
+              if (target != null) onTap(target);
+            }
+
+            return Listener(
+              onPointerCancel: (_) => cancel(),
+              child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              excludeFromSemantics: true,
+              onLongPressStart: (event) => track(event.localPosition),
+              onLongPressMoveUpdate: (event) => track(event.localPosition),
+              onLongPressEnd: (event) => drop(event.localPosition),
+              onHorizontalDragStart: (event) => track(event.localPosition),
+              onHorizontalDragUpdate: (event) => track(event.localPosition),
+              onHorizontalDragEnd: (_) {
+                final target = preview;
+                cancel();
+                if (target != null) onTap(target);
+              },
+              onHorizontalDragCancel: cancel,
+              child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: shape,
+                boxShadow: const [
+                  BoxShadow(color: Color(0x21102750), blurRadius: 21,
+                      offset: Offset(0, 8)),
+                ],
+              ),
+              child: ClipRRect(
+                borderRadius: shape,
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+                  child: Container(
+                    height: height,
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      borderRadius: shape,
+                      border: Border.all(color: Colors.white54),
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft, end: Alignment.bottomRight,
+                        colors: media.highContrast
+                            ? const [Color(0xFF123461), Color(0xFF081C35)]
+                            : dark
+                            ? const [Color(0x99122947), Color(0xBD081933)]
+                            : const [Color(0xB8FFFFFF), Color(0x97E3F0FF)],
+                      ),
+                    ),
+                    child: Stack(fit: StackFit.expand, children: [
+                      if (selected >= 0)
+                        AnimatedPositionedDirectional(
+                          duration: duration,
+                          curve: Curves.easeOutCubic,
+                          start: selected * width,
+                          top: 0, bottom: 0, width: width,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              borderRadius: shape,
+                              border: Border.all(color: const Color(0xFFFFE79B), width: 1.3),
+                              gradient: const LinearGradient(
+                                begin: Alignment.topLeft, end: Alignment.bottomRight,
+                                colors: [Color(0xC2346399), Color(0xD4134680),
+                                  Color(0xC610386D), Color(0xAC27568A)],
+                                stops: [0, .34, .73, 1],
+                              ),
+                              boxShadow: const [
+                                BoxShadow(color: Color(0x28001744), blurRadius: 9),
+                              ],
+                            ),
+                            child: const Align(
+                              alignment: Alignment.topCenter,
+                              child: FractionallySizedBox(
+                                widthFactor: .42,
+                                child: SizedBox(height: 2,
+                                  child: ColoredBox(color: Colors.white70)),
+                              ),
+                            ),
+                          ),
+                        ),
+                      Row(children: [
+                        for (var i = 0; i < items.length; i++)
+                          Expanded(child: _item(i, labeled || (selected == i && width >= 54 && media.textScaler.scale(11) <= 15), duration)),
+                      ]),
+                    ]),
+                  ),
+                ),
+              ),
+              ),
+              ),
+            );
+          }),
+        ),
+      ),
+    );
+  }
+
+  Widget _item(int i, bool labeled, Duration duration) {
+    final active = i == selected;
+    final ink = active || MediaQuery.of(context).highContrast ||
+            Theme.of(context).brightness == Brightness.dark
+        ? Colors.white : SchoolColors.ink;
+    final label = SchoolPage._labels[items[i]];
+    return Semantics(
+      button: true, selected: i == widget.selected, label: label,
+      onTap: () => onTap(i),
+      excludeSemantics: true,
+      child: Tooltip(
+        triggerMode: TooltipTriggerMode.manual,
+        message: label,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            customBorder: const StadiumBorder(),
+            onTap: () => onTap(i),
+            child: SizedBox.expand(
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                AnimatedScale(
+                  duration: duration, scale: active ? (preview == null ? 1.09 : 1.18) : 1,
+                  child: Icon(SchoolPage._icons[items[i]], size: 23,
+                      color: active ? const Color(0xFFFFD54A) : ink),
+                ),
+                if (labeled) ...[
+                  const SizedBox(height: 4),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 3),
+                    child: FittedBox(fit: BoxFit.scaleDown,
+                      child: Text(label, maxLines: 1,
+                        style: TextStyle(color: ink, fontSize: 11,
+                            fontWeight: active ? FontWeight.w800 : FontWeight.w500))),
+                  ),
+                ],
+              ]),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

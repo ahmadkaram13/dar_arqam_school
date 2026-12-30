@@ -1,3 +1,5 @@
+import 'school_ratio_ring.dart';
+import 'finance_widgets.dart';
 import 'design_foundation.dart';
 import '../services/financial_account_picker.dart';
 
@@ -76,6 +78,9 @@ class _FeesScreenState extends State<FeesScreen> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
+          insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+          actionsOverflowButtonSpacing: 8,
+          scrollable: true,
           title: Text(title),
           content: SizedBox(
             width: 380,
@@ -170,6 +175,9 @@ class _FeesScreenState extends State<FeesScreen> {
         context: context,
         builder: (dialogContext) => StatefulBuilder(
           builder: (context, change) => AlertDialog(
+            insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+            actionsOverflowButtonSpacing: 8,
+            scrollable: true,
             title: Text('Manage fee — ${record.student.name}'),
             content: SizedBox(
               width: 390,
@@ -188,8 +196,12 @@ class _FeesScreenState extends State<FeesScreen> {
                           ? 'Next month: class fee / not configured'
                           : 'Next month: ${SchoolFinance.pkr(nextFee)}',
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 18),
                     DropdownButtonFormField<String>(
+                      itemHeight: null,
+                      menuMaxHeight: 360,
+                      borderRadius: const BorderRadius.all(Radius.circular(14)),
+                      isDense: false,
                       isExpanded: true,
                       initialValue: effective,
                       decoration: const InputDecoration(
@@ -207,6 +219,7 @@ class _FeesScreenState extends State<FeesScreen> {
                       ],
                       onChanged: (v) => change(() => effective = v ?? current),
                     ),
+                    const SizedBox(height: 18),
                     TextFormField(
                       initialValue: amount,
                       keyboardType: TextInputType.number,
@@ -288,6 +301,8 @@ class _FeesScreenState extends State<FeesScreen> {
         context: context,
         builder: (dialogContext) => StatefulBuilder(
           builder: (context, change) => AlertDialog(
+            insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+            actionsOverflowButtonSpacing: 8,
             title: Text('Adjust invoice — ${record.student.name}'),
             content: SizedBox(
               width: 440,
@@ -301,8 +316,12 @@ class _FeesScreenState extends State<FeesScreen> {
                       Text(
                         'Billed: ${SchoolFinance.pkr(record.billed)} · Paid: ${SchoolFinance.pkr(record.paid)}',
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 18),
                       DropdownButtonFormField<String>(
+                        itemHeight: null,
+                        menuMaxHeight: 360,
+                        borderRadius: const BorderRadius.all(Radius.circular(14)),
+                        isDense: false,
                         initialValue: category,
                         isExpanded: true,
                         decoration: const InputDecoration(
@@ -316,6 +335,7 @@ class _FeesScreenState extends State<FeesScreen> {
                         onChanged: (v) =>
                             change(() => category = v ?? categories.first),
                       ),
+                      const SizedBox(height: 18),
                       TextFormField(
                         key: const ValueKey('adjustAmount'),
                         keyboardType: TextInputType.number,
@@ -340,6 +360,7 @@ class _FeesScreenState extends State<FeesScreen> {
                           return null;
                         },
                       ),
+                      const SizedBox(height: 18),
                       TextFormField(
                         decoration: const InputDecoration(
                           labelText: 'Reason (required)',
@@ -456,6 +477,8 @@ class _FeesScreenState extends State<FeesScreen> {
       final agreed = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
+          insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+          actionsOverflowButtonSpacing: 8,
           scrollable: true,
           title: const Text('Confirm discount'),
           content: Text(
@@ -604,6 +627,9 @@ class _FeesScreenState extends State<FeesScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        actionsOverflowButtonSpacing: 8,
+        scrollable: true,
         title: const Text('Generate monthly invoice'),
         content: Text(
           'Generate the invoice for ${record.student.name} using the individual monthly fee, or the active class fee structure if no individual fee applies? Any recurring concession for this month will be applied automatically.',
@@ -648,6 +674,9 @@ class _FeesScreenState extends State<FeesScreen> {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
+          insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+          actionsOverflowButtonSpacing: 8,
+          scrollable: true,
           title: const Text('Settle current month?'),
           content: Text(
             'Confirm payment received from ${record.student.name}: ${SchoolFinance.pkr(record.balance)}. This settles only the current month and creates a receipt.',
@@ -793,7 +822,7 @@ class _FeesScreenState extends State<FeesScreen> {
                 child: PageContent(
                   title: 'Fee management',
                   subtitle:
-                      '${SchoolFinance.monthLabel(_currentMonth)} · Supabase records',
+                      '${SchoolFinance.monthLabel(_currentMonth)}',
                   children: [
                     _overview(billed, collected),
 
@@ -824,9 +853,9 @@ class _FeesScreenState extends State<FeesScreen> {
                             SizedBox(
                               width: width,
                               child: MetricTile(
-                                label: 'Paid this month',
+                                label: 'Fully paid invoices',
                                 value: '$paidCount / $billedCount',
-                                note: 'Fully paid / billed students',
+                                note: 'Students paid in full / students billed',
                                 accent: SchoolColors.gold,
                               ),
                             ),
@@ -863,9 +892,10 @@ class _FeesScreenState extends State<FeesScreen> {
                       },
                     ),
 
-                    SectionHeading(
-                      'Student fee records',
-                      trailing: TextButton.icon(
+                    const SectionHeading('Student fee records'),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
                         onPressed: () {
                           Navigator.pushNamed(context, '/cash-receipts');
                         },
@@ -874,12 +904,14 @@ class _FeesScreenState extends State<FeesScreen> {
                       ),
                     ),
 
+                    const SizedBox(height: 18),
                     TextField(
                       controller: _searchController,
                       onChanged: (_) => setState(() {}),
                       decoration: const InputDecoration(
                         prefixIcon: Icon(Icons.search),
-                        hintText: 'Search student, admission no. or class',
+                        labelText: 'Find a student',
+                        hintText: 'Name, admission no. or class',
                       ),
                     ),
 
@@ -921,14 +953,19 @@ class _FeesScreenState extends State<FeesScreen> {
                     const SizedBox(height: 10),
 
                     if (records.isEmpty)
-                      const SchoolNotice(
-                        'No records match your search.',
+                      SchoolNotice(
+                        allRecords.isEmpty ? 'No student records yet.' : 'No fees match these filters.',
                         icon: Icons.search_off_rounded,
+                        clearFilters: allRecords.isEmpty ? null : () => setState(() {
+                          _filter = 'All';
+                          _searchController.clear();
+                        }),
                       )
                     else
                       LayoutBuilder(
                         builder: (context, constraints) {
-                          if (constraints.maxWidth >= 780) {
+                          if (constraints.maxWidth >= 780 &&
+                              MediaQuery.textScalerOf(context).scale(16) <= 20) {
                             return _desktopTable(records);
                           }
 
@@ -964,74 +1001,17 @@ class _FeesScreenState extends State<FeesScreen> {
 
   Widget _overview(int billed, int collected) {
     final progress = billed == 0 ? 0.0 : collected / billed;
-
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: SchoolColors.ink,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Row(
-            children: [
-              Icon(
-                Icons.account_balance_wallet_outlined,
-                color: SchoolColors.gold,
-              ),
-              SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'MONTHLY FEE OVERVIEW',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 1,
-                  ),
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 16),
-
-          Text(
-            SchoolFinance.pkr(collected),
-            style: const TextStyle(
-              fontSize: 30,
-              color: Colors.white,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-
-          const SizedBox(height: 3),
-
-          const Text(
-            'Collected toward this month’s invoices',
-            style: TextStyle(color: Color(0xFFDCE8FB)),
-          ),
-
-          const SizedBox(height: 16),
-
-          ClipRRect(
-            borderRadius: BorderRadius.circular(6),
-            child: LinearProgressIndicator(
-              minHeight: 9,
-              value: progress,
-              color: SchoolColors.gold,
-              backgroundColor: Colors.white24,
-            ),
-          ),
-
-          const SizedBox(height: 9),
-
-          Text(
-            '${(progress * 100).round()}% of ${SchoolFinance.pkr(billed)} billed',
-            style: const TextStyle(color: Colors.white),
-          ),
-        ],
-      ),
+    return SchoolRingBanner(
+      key: const ValueKey('fees-collected-ring'),
+      metric: 'Monthly fees collected',
+      value: collected,
+      total: billed,
+      icon: Icons.receipt_long_outlined,
+      label: 'Collected on this month’s invoices',
+      title: SchoolFinance.pkr(collected),
+      detail: billed > 0
+          ? '${(progress * 100).round()}% collected · ${SchoolFinance.pkr(billed)} billed'
+          : 'No fees billed this month',
     );
   }
 
@@ -1199,26 +1179,12 @@ class _FeesScreenState extends State<FeesScreen> {
               ),
             const Divider(height: 25),
 
-            Wrap(
-              spacing: 22,
-              runSpacing: 12,
-              children: [
-                _amountColumn(
-                  'Billed',
-                  record.isBilled ? SchoolFinance.pkr(record.billed) : '—',
-                ),
-                _amountColumn(
-                  'Paid',
-                  record.isBilled ? SchoolFinance.pkr(record.paid) : '—',
-                ),
-                _amountColumn(
-                  'Current balance',
-                  record.isBilled ? SchoolFinance.pkr(record.balance) : '—',
-                ),
-                _amountColumn('Prior dues', SchoolFinance.pkr(record.prior)),
-                _amountColumn('Total due', SchoolFinance.pkr(record.total)),
-              ],
-            ),
+            MoneyLine('Billed', record.isBilled ? SchoolFinance.pkr(record.billed) : '—'),
+            MoneyLine('Paid', record.isBilled ? SchoolFinance.pkr(record.paid) : '—'),
+            MoneyLine('Current balance', record.isBilled ? SchoolFinance.pkr(record.balance) : '—'),
+            MoneyLine('Prior dues', SchoolFinance.pkr(record.prior)),
+            const SizedBox(height: 8),
+            MoneyLine('Total due', SchoolFinance.pkr(record.total), emphasize: true),
 
             ...[
               const SizedBox(height: 12),
@@ -1233,34 +1199,10 @@ class _FeesScreenState extends State<FeesScreen> {
     );
   }
 
-  Widget _amountColumn(String label, String value) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: TextStyle(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-            fontSize: 11,
-          ),
-        ),
-        const SizedBox(height: 5),
-        Text(
-          value,
-          style: TextStyle(
-            color: Theme.of(context).colorScheme.onSurface,
-            fontWeight: FontWeight.w700,
-            fontSize: 13,
-          ),
-        ),
-      ],
-    );
-  }
-
   Widget _loading() {
     return const SchoolPage(
       title: 'Fees',
-      child: Center(child: SchoolProgress()),
+      child: SchoolSkeleton(label: 'Loading fee records'),
     );
   }
 

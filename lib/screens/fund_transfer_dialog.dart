@@ -93,6 +93,9 @@ class _FundTransferDialogState extends State<FundTransferDialog> {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
+          insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+          actionsOverflowButtonSpacing: 8,
+          scrollable: true,
           title: const Text('Confirm Transfer'),
           content: Text(
             'From: ${source['account_name']}\n\n'
@@ -172,6 +175,8 @@ class _FundTransferDialogState extends State<FundTransferDialog> {
     return PopScope(
       canPop: !_saving,
       child: AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        actionsOverflowButtonSpacing: 8,
         title: const Text('Transfer Funds'),
 
         content: SizedBox(
@@ -204,9 +209,13 @@ class _FundTransferDialogState extends State<FundTransferDialog> {
                       ),
                     ),
 
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 18),
 
                   DropdownButtonFormField<String>(
+                    itemHeight: null,
+                    menuMaxHeight: 360,
+                    borderRadius: const BorderRadius.all(Radius.circular(14)),
+                    isDense: false,
                     initialValue: _from,
                     isExpanded: true,
 
@@ -264,9 +273,13 @@ class _FundTransferDialogState extends State<FundTransferDialog> {
                     color: Theme.of(context).colorScheme.primary,
                   ),
 
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 18),
 
                   DropdownButtonFormField<String>(
+                    itemHeight: null,
+                    menuMaxHeight: 360,
+                    borderRadius: const BorderRadius.all(Radius.circular(14)),
+                    isDense: false,
                     key: ValueKey(_from),
                     initialValue: _to,
                     isExpanded: true,

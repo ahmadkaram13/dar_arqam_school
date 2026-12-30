@@ -138,6 +138,8 @@ class _CashReceiptsScreenState extends State<CashReceiptsScreen> {
         context: context,
         builder: (dialogContext) => StatefulBuilder(
           builder: (context, update) => AlertDialog(
+            insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+            actionsOverflowButtonSpacing: 8,
             title: const Text('Reverse Payment'),
 
             content: SingleChildScrollView(
@@ -157,6 +159,10 @@ class _CashReceiptsScreenState extends State<CashReceiptsScreen> {
                     const SizedBox(height: 16),
 
                     DropdownButtonFormField<String>(
+                      itemHeight: null,
+                      menuMaxHeight: 360,
+                      borderRadius: const BorderRadius.all(Radius.circular(14)),
+                      isDense: false,
                       isExpanded: true,
                       decoration: const InputDecoration(
                         labelText: 'Reversal type',
@@ -262,6 +268,9 @@ class _CashReceiptsScreenState extends State<CashReceiptsScreen> {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
+          insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+          actionsOverflowButtonSpacing: 8,
+          scrollable: true,
           title: const Text('Confirm Reversal'),
           content: Text(
             'Reverse ${SchoolFinance.pkr(remaining)}?\n\n'

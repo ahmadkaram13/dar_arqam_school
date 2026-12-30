@@ -216,27 +216,62 @@ class _SchoolButtonState extends State<SchoolButton> {
   }
 }
 
-class SchoolSkeleton extends StatelessWidget {
-  const SchoolSkeleton({super.key});
+class SchoolSkeleton extends StatefulWidget {
+  const SchoolSkeleton({super.key, this.label = 'Loading overview'});
+  final String label;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    label: 'Loading overview',
-    child: ListView(
-      padding: const EdgeInsets.all(20),
-      children: [
-        for (final height in const <double>[28, 140, 86, 86])
-          Container(
-            height: height,
-            margin: const EdgeInsets.only(bottom: 16),
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(16),
-            ),
-          ),
-      ],
-    ),
+  State<SchoolSkeleton> createState() => _SchoolSkeletonState();
+}
+
+class _SchoolSkeletonState extends State<SchoolSkeleton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController pulse = AnimationController(
+    vsync: this, duration: const Duration(milliseconds: 950),
+    lowerBound: .55, upperBound: 1, value: 1,
   );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      pulse.stop();
+      pulse.value = 1;
+    } else if (!pulse.isAnimating) {
+      pulse.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    pulse.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Semantics(
+      label: widget.label, liveRegion: true, excludeSemantics: true,
+      child: FadeTransition(
+        opacity: pulse,
+        child: ListView(
+          padding: const EdgeInsets.all(18),
+          children: [
+            for (final height in const <double>[26, 126, 76, 76, 76])
+              Container(
+                height: height,
+                margin: const EdgeInsets.only(bottom: 16),
+                decoration: BoxDecoration(
+                  color: height == 126 ? colors.primaryContainer : colors.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(18),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// A one-shot entrance. Ordinary data refreshes keep the same animation state.
@@ -267,69 +302,7 @@ class AccessEntrance extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    if (MediaQuery.disableAnimationsOf(context)) return child;
-    final colors = Theme.of(context).colorScheme;
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0.0, end: 1.0),
-      duration: SchoolMotion.feedback,
-      child: child,
-      builder: (context, t, content) {
-        final reveal = const Interval(
-          .48,
-          1,
-          curve: Curves.easeOutCubic,
-        ).transform(t);
-        final pop = const Interval(
-          0,
-          .42,
-          curve: Curves.easeOutBack,
-        ).transform(t);
-        return Stack(
-          fit: StackFit.expand,
-          children: [
-            IgnorePointer(
-              ignoring: t < 1,
-              child: Transform.scale(scale: .98 + .02 * reveal, child: content),
-            ),
-            if (t < 1)
-              IgnorePointer(
-                child: Opacity(
-                  opacity: 1 - reveal,
-                  child: ColoredBox(
-                    color: colors.surface,
-                    child: Center(
-                      child: Transform.scale(
-                        scale: .75 + .25 * pop,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const CircleAvatar(
-                              radius: 34,
-                              backgroundColor: Color(0xFFFFCA28),
-                              child: Icon(
-                                Icons.check_rounded,
-                                size: 44,
-                                color: Color(0xFF102B50),
-                              ),
-                            ),
-                            const SizedBox(height: 16),
-                            Text(
-                              'Welcome back',
-                              style: Theme.of(context).textTheme.headlineSmall,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        );
-      },
-    );
-  }
+  Widget build(BuildContext context) => child;
 }
 
 class SchoolActionCard extends StatefulWidget {
@@ -483,11 +456,13 @@ class SchoolNotice extends StatelessWidget {
     this.icon = Icons.inbox_outlined,
     this.error = false,
     this.retry,
+    this.clearFilters,
   });
   final String message;
   final IconData icon;
   final bool error;
   final VoidCallback? retry;
+  final VoidCallback? clearFilters;
 
   @override
   Widget build(BuildContext context) {
@@ -514,6 +489,14 @@ class SchoolNotice extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodyLarge,
               ),
+              if (clearFilters != null) ...[
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: clearFilters,
+                  icon: const Icon(Icons.filter_alt_off_outlined),
+                  label: const Text('Clear filters'),
+                ),
+              ],
               if (retry != null) ...[
                 const SizedBox(height: 12),
                 OutlinedButton.icon(

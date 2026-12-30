@@ -16,6 +16,8 @@ Future<void> showRecordPaymentDialog(
     final saved = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        actionsOverflowButtonSpacing: 8,
         scrollable: true,
         icon: const Icon(Icons.payments_outlined),
         title: const Text('Record payment'),
@@ -33,7 +35,7 @@ Future<void> showRecordPaymentDialog(
                 validator: (value) =>
                     value == null || value.trim().isEmpty ? 'Required' : null,
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 18),
               TextFormField(
                 controller: amountController,
                 keyboardType: TextInputType.number,
@@ -45,7 +47,7 @@ Future<void> showRecordPaymentDialog(
                     ? 'Enter a valid amount'
                     : null,
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 18),
               TextFormField(
                 controller: methodController,
                 decoration: const InputDecoration(

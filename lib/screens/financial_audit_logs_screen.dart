@@ -213,6 +213,8 @@ class _FinancialAuditLogsScreenState extends State<FinancialAuditLogsScreen> {
     showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        actionsOverflowButtonSpacing: 8,
         title: Text(module),
         content: SizedBox(
           width: 550,
@@ -358,7 +360,7 @@ class _FinancialAuditLogsScreenState extends State<FinancialAuditLogsScreen> {
             ),
           ),
 
-          const SizedBox(height: 12),
+          const SizedBox(height: 18),
 
           TextField(
             decoration: const InputDecoration(
@@ -370,9 +372,13 @@ class _FinancialAuditLogsScreenState extends State<FinancialAuditLogsScreen> {
             },
           ),
 
-          const SizedBox(height: 12),
+          const SizedBox(height: 18),
 
           DropdownButtonFormField<String>(
+            itemHeight: null,
+            menuMaxHeight: 360,
+            borderRadius: const BorderRadius.all(Radius.circular(14)),
+            isDense: false,
             initialValue: _selectedModule,
 
             isExpanded: true,
@@ -393,9 +399,13 @@ class _FinancialAuditLogsScreenState extends State<FinancialAuditLogsScreen> {
             },
           ),
 
-          const SizedBox(height: 12),
+          const SizedBox(height: 18),
 
           DropdownButtonFormField<String>(
+            itemHeight: null,
+            menuMaxHeight: 360,
+            borderRadius: const BorderRadius.all(Radius.circular(14)),
+            isDense: false,
             isExpanded: true,
             initialValue: _selectedAction,
 

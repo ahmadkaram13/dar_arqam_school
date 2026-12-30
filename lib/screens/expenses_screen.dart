@@ -1,3 +1,4 @@
+import 'finance_widgets.dart';
 import 'design_foundation.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -30,7 +31,7 @@ DateTime _today() {
 String _pkr(num amount) =>
     'Rs. ${NumberFormat.decimalPattern('en').format(amount)}';
 
-String _dateKey(DateTime date) => DateFormat('yyyy-MM-dd', 'en').format(date);
+String _dateKey(DateTime date) => date.toIso8601String().split('T').first;
 
 class ExpensesScreen extends StatefulWidget {
   const ExpensesScreen({super.key});
@@ -80,7 +81,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
   }
 
   List<Map<String, dynamic>> get _visibleRows {
-    final monthKey = DateFormat('yyyy-MM', 'en').format(_month);
+    final monthKey = _dateKey(_month).substring(0, 7);
 
     return _rows.where((row) {
       final date = row['expense_date'].toString();
@@ -212,6 +213,16 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
       (sum, row) => sum + (row['amount_pkr'] as num).toInt(),
     );
 
+    final totals = <String, int>{};
+    final names = <String, String>{};
+    for (final row in rows) {
+      final category = row['category'].toString();
+      final key = category.toLowerCase();
+      names.putIfAbsent(key, () => category);
+      totals[key] = (totals[key] ?? 0) + (row['amount_pkr'] as num).toInt();
+    }
+    final categories = totals.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
     final now = _today();
 
     final isCurrentMonth = _month.year == now.year && _month.month == now.month;
@@ -241,11 +252,32 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
             ),
 
           if (!_loading && _error == null)
-            MetricTile(
-              label: 'Filtered expenses',
-              value: _pkr(total),
-              note: '${rows.length} transactions',
-              accent: SchoolColors.blue,
+            FinanceSummary(
+              icon: Icons.receipt_long_outlined,
+              title: _selectedCategory ?? 'All expense categories',
+              amount: _pkr(total),
+              note: '${_allMonths ? 'All months' : MaterialLocalizations.of(context).formatMonthYear(_month)} · '
+                  '${rows.length} transactions',
+            ),
+          if (!_loading && _error == null && categories.length > 1)
+            Card(
+              child: ExpansionTile(
+                title: const Text('Spending by category'),
+                childrenPadding: const EdgeInsets.fromLTRB(10, 0, 10, 12),
+                children: [
+                  for (final item in categories) ...[
+                    MoneyLine(names[item.key]!, _pkr(item.value)),
+                    if (total > 0)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(10, 2, 10, 12),
+                        child: LinearProgressIndicator(
+                          value: (item.value / total).clamp(0.0, 1.0).toDouble(),
+                          semanticsLabel: names[item.key],
+                        ),
+                      ),
+                  ],
+                ],
+              ),
             ),
 
           const SizedBox(height: 16),
@@ -273,7 +305,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                         child: Text(
                           _allMonths
                               ? 'All months'
-                              : DateFormat('MMMM yyyy').format(_month),
+                              : MaterialLocalizations.of(context).formatMonthYear(_month),
                           textAlign: TextAlign.center,
                           style: const TextStyle(fontWeight: FontWeight.bold),
                         ),
@@ -298,6 +330,9 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                   const SizedBox(height: 12),
 
                   DropdownButton<String>(
+                    itemHeight: null,
+                    menuMaxHeight: 360,
+                    borderRadius: const BorderRadius.all(Radius.circular(14)),
                     isExpanded: true,
                     value: _selectedCategory,
                     hint: const Text('All categories'),
@@ -309,7 +344,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                       for (final category in _categories)
                         DropdownMenuItem(
                           value: category,
-                          child: Text(category),
+                          child: Text(category, overflow: TextOverflow.ellipsis),
                         ),
                     ],
                     onChanged: (value) {
@@ -335,11 +370,13 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
           ),
 
           if (!_loading && _error == null && rows.isEmpty)
-            const Card(
-              child: Padding(
-                padding: EdgeInsets.all(24),
-                child: Center(child: Text('No matching expenses found.')),
-              ),
+            SchoolNotice(
+              _rows.isEmpty ? 'No expenses recorded yet.' : 'No expenses match this period or category.',
+              icon: Icons.receipt_long_outlined,
+              clearFilters: _rows.isEmpty ? null : () => setState(() {
+                _selectedCategory = null;
+                _allMonths = true;
+              }),
             ),
 
           if (!_loading && _error == null)
@@ -347,21 +384,13 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
               Card(
                 child: Column(
                   children: [
-                    ListTile(
-                      leading: const CircleAvatar(
-                        child: Icon(Icons.receipt_long_outlined),
-                      ),
-                      title: Text(row['category'].toString()),
-                      subtitle: Text(
-                        '${row['description']}\n'
-                        '${row['expense_date']} · '
-                        '${row['payment_method']}',
-                      ),
-                      isThreeLine: true,
-                      trailing: Text(
-                        _pkr(row['amount_pkr'] as num),
-                        style: const TextStyle(fontWeight: FontWeight.bold),
-                      ),
+                    FinanceEntry(
+                      icon: Icons.receipt_long_outlined,
+                      title: row['category'].toString(),
+                      detail: '${row['description']}\n'
+                          '${row['expense_date']} · ${row['payment_method']}',
+                      label: 'Expense',
+                      amount: _pkr(row['amount_pkr'] as num),
                     ),
                     const Divider(height: 1),
                     Padding(
@@ -549,6 +578,8 @@ class _ExpenseEditorState extends State<_ExpenseEditor> {
     return PopScope(
       canPop: !_saving && !_attempted,
       child: AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        actionsOverflowButtonSpacing: 8,
         title: const Text('Record Expense'),
 
         content: SizedBox(
@@ -560,6 +591,10 @@ class _ExpenseEditorState extends State<_ExpenseEditor> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   DropdownButtonFormField<String>(
+                    itemHeight: null,
+                    menuMaxHeight: 360,
+                    borderRadius: const BorderRadius.all(Radius.circular(14)),
+                    isDense: false,
                     initialValue: _category,
                     isExpanded: true,
                     decoration: const InputDecoration(
@@ -570,7 +605,7 @@ class _ExpenseEditorState extends State<_ExpenseEditor> {
                         if (category != _customOption)
                           DropdownMenuItem(
                             value: category,
-                            child: Text(category),
+                            child: Text(category, overflow: TextOverflow.ellipsis),
                           ),
 
                       const DropdownMenuItem(
@@ -588,7 +623,7 @@ class _ExpenseEditorState extends State<_ExpenseEditor> {
                   ),
 
                   if (_category == _customOption) ...[
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 18),
                     TextFormField(
                       enabled: !_attempted,
                       controller: _customCategory,
@@ -602,7 +637,7 @@ class _ExpenseEditorState extends State<_ExpenseEditor> {
                     ),
                   ],
 
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 18),
 
                   TextFormField(
                     enabled: !_attempted,
@@ -615,6 +650,7 @@ class _ExpenseEditorState extends State<_ExpenseEditor> {
                         ? 'Enter the expense description'
                         : null,
                   ),
+                  const SizedBox(height: 18),
 
                   TextFormField(
                     enabled: !_attempted,
@@ -644,7 +680,7 @@ class _ExpenseEditorState extends State<_ExpenseEditor> {
                   OutlinedButton.icon(
                     onPressed: _attempted ? null : _pickDate,
                     icon: const Icon(Icons.calendar_month),
-                    label: Text(DateFormat('dd MMM yyyy').format(_expenseDate)),
+                    label: Text(MaterialLocalizations.of(context).formatMediumDate(_expenseDate)),
                   ),
 
                   const SizedBox(height: 12),
@@ -661,7 +697,7 @@ class _ExpenseEditorState extends State<_ExpenseEditor> {
                     ),
                   ),
 
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 18),
 
                   TextFormField(
                     enabled: !_attempted,

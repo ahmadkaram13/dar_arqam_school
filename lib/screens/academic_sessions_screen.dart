@@ -1,3 +1,4 @@
+import 'academic_banner.dart';
 import 'design_foundation.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -77,6 +78,9 @@ class _AcademicSessionsScreenState extends State<AcademicSessionsScreen> {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
+          insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+          actionsOverflowButtonSpacing: 8,
+          scrollable: true,
           title: const Text('Delete unused session?'),
           content: Text(
             'Delete ${row['name']}? Sessions containing records cannot be deleted.',
@@ -113,6 +117,9 @@ class _AcademicSessionsScreenState extends State<AcademicSessionsScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        actionsOverflowButtonSpacing: 8,
+        scrollable: true,
         title: const Text('Activate session?'),
         content: Text(
           'Activate ${row['name']}? The previous session '
@@ -157,64 +164,13 @@ class _AcademicSessionsScreenState extends State<AcademicSessionsScreen> {
           title: 'Academic sessions',
           subtitle: 'Manage academic years and school history',
           children: [
-            Container(
-              padding: const EdgeInsets.all(22),
-              decoration: BoxDecoration(
-                color: SchoolColors.ink,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Icon(
-                    Icons.calendar_month_rounded,
-                    color: SchoolColors.gold,
-                    size: 32,
-                  ),
-
-                  const SizedBox(height: 16),
-
-                  const Text(
-                    'CURRENT ACADEMIC SESSION',
-                    style: TextStyle(
-                      color: SchoolColors.gold,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.2,
-                    ),
-                  ),
-
-                  const SizedBox(height: 10),
-
-                  Text(
-                    loading
-                        ? 'Loading...'
-                        : active?['name']?.toString() ?? 'No active session',
-                    style: const TextStyle(
-                      fontSize: 26,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white,
-                    ),
-                  ),
-
-                  if (active != null) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      '${displayDate(active['start_date'])}'
-                      ' - ${displayDate(active['end_date'])}',
-                      style: const TextStyle(color: Colors.white70),
-                    ),
-                  ],
-
-                  const SizedBox(height: 8),
-
-                  const Text(
-                    'Manage academic periods without '
-                    'losing historical school records.',
-                    style: TextStyle(color: Colors.white70, fontSize: 13),
-                  ),
-                ],
-              ),
+            AcademicBanner(
+              icon: Icons.calendar_month_rounded,
+              label: 'Current academic session',
+              title: loading ? 'Loading…' : active?['name']?.toString() ?? 'No active session',
+              detail: loading ? 'Loading session dates'
+                  : active == null ? 'Choose a session below or create one.'
+                  : '${displayDate(active['start_date'])} – ${displayDate(active['end_date'])}',
             ),
 
             const SizedBox(height: 18),
@@ -542,6 +498,8 @@ class _SessionEditorState extends State<_SessionEditor> {
     return PopScope(
       canPop: !busy,
       child: AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        actionsOverflowButtonSpacing: 8,
         title: Text(
           widget.existing == null
               ? 'New academic session'

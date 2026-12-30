@@ -81,6 +81,8 @@ class _FeeLedgerScreenState extends State<FeeLedgerScreen> {
     return showDialog<int>(
       context: context,
       builder: (ctx) => AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        actionsOverflowButtonSpacing: 8,
         scrollable: true,
         title: const Text('Record payment received'),
         content: Form(
@@ -92,7 +94,7 @@ class _FeeLedgerScreenState extends State<FeeLedgerScreen> {
               Text('${widget.student.name} • ${widget.student.id}'),
               Text('Oldest open invoice • ${monthName(invoice.month)}'),
               Text('Remaining balance ${money(invoice.balance)}'),
-              const SizedBox(height: 12),
+              const SizedBox(height: 18),
               TextFormField(
                 initialValue: value,
                 decoration: const InputDecoration(labelText: 'Received (PKR)'),
@@ -148,6 +150,9 @@ class _FeeLedgerScreenState extends State<FeeLedgerScreen> {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
+          insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+          actionsOverflowButtonSpacing: 8,
+          scrollable: true,
           title: const Text('Confirm receipt'),
           content: Text(
             'Record ${money(amount)} for ${widget.student.name} '
