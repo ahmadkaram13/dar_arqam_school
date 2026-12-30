@@ -19,7 +19,13 @@ class LocalAccess {
     if (existing == null) {
       final hasLegacy = ['local_students', 'local_attendance', 'local_fees',
         'local_invoices', 'local_payments', 'local_reversals', 'local_sync_queue',
-        'local_operations'].any((name) => Hive.box(name).isNotEmpty);
+        'local_operations'].any((name) {
+        final box = Hive.box(name);
+        if (name != 'local_operations') return box.isNotEmpty;
+        // The welcome tour runs before login and stores only a preference.
+        return box.keys.any((key) =>
+            key != 'schoolWelcomeSeenV2' || box.get(key) != true);
+      });
       if (hasLegacy && !(const bool.fromEnvironment('ADOPT_LEGACY_LOCAL_DATA') &&
           (role == 'owner' || role == 'admin'))) {
         throw StateError('Unassigned local records require administrator migration.');

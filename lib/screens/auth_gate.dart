@@ -51,6 +51,18 @@ class _AuthGateState extends State<AuthGate> {
     return LocalAccess.verify(userId);
   }
 
+  String _accessMessage(Object? error) {
+    if (error is StateError) return error.message;
+    if (error is PostgrestException) {
+      if (error.code == 'PGRST116') {
+        return 'More than one active membership was returned. Ask your school administrator to check your account.';
+      }
+      return 'School membership lookup failed (${error.code ?? "database"}). Please retry.';
+    }
+    if (error is AuthException) return 'Please sign out and sign in again.';
+    return 'Unable to verify school access (${error.runtimeType}). Check your connection and retry.';
+  }
+
   Widget _screenForRole(String? role) {
     switch (role) {
       case 'owner':
@@ -106,7 +118,7 @@ class _AuthGateState extends State<AuthGate> {
 
             if (roleSnapshot.hasError) {
               return _MembershipBlocked(
-                message: 'Unable to verify school access. Check your connection and retry.',
+                message: _accessMessage(roleSnapshot.error),
                 retry: () => setState(() {}),
               );
             }

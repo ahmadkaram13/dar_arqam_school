@@ -1,3 +1,4 @@
+import 'auth_crest.dart';
 import 'package:material_ui/material_ui.dart';
 import 'design_foundation.dart';
 
@@ -35,24 +36,16 @@ class SchoolAuthPage extends StatelessWidget {
                     else const SizedBox(width: 20),
                     const Expanded(child: Text('Dar-e-Arqam',
                       style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900))),
-                    const AppearanceMenu(),
+                    const AuthThemeSwitch(),
                   ]),
-                  if (!compact)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 16),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(28),
-                        child: SizedBox.square(
-                          dimension: (bounds.maxHeight * (registration ? .18 : .26))
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: AuthCrest(
+                      size: compact ? 76.0 :
+                          (bounds.maxHeight * (registration ? .18 : .26))
                               .clamp(106.0, 230.0).toDouble(),
-                          child: Image.asset('assets/school_tour.png',
-                            fit: BoxFit.cover,
-                            alignment: registration ? Alignment.center : Alignment.centerLeft,
-                            excludeFromSemantics: true,
-                          ),
-                        ),
-                      ),
                     ),
+                  ),
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.fromLTRB(24, 26, 24, 16),
@@ -90,6 +83,43 @@ class SchoolAuthPage extends StatelessWidget {
               );
             }),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class AuthThemeSwitch extends StatelessWidget {
+  const AuthThemeSwitch({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return IconButton(
+      tooltip: dark ? 'Switch to light mode' : 'Switch to dark mode',
+      onPressed: () async {
+        try {
+          await saveSchoolMode(dark ? ThemeMode.light : ThemeMode.dark);
+        } catch (_) {
+          if (context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Could not save appearance. Try again.')),
+            );
+          }
+        }
+      },
+      icon: AnimatedSwitcher(
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero : const Duration(milliseconds: 280),
+        transitionBuilder: (child, animation) => RotationTransition(
+          turns: Tween<double>(begin: -.18, end: 0).animate(animation),
+          child: ScaleTransition(scale: animation, child: child),
+        ),
+        child: Icon(
+          dark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
+          key: ValueKey(dark),
+          color: dark ? const Color(0xffffce37) : const Color(0xff1545ba),
+          size: 26,
         ),
       ),
     );
