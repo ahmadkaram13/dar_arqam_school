@@ -30,6 +30,21 @@ Future<_Row> _call(String action, [_Row data = const {}]) async {
   return Map<String, dynamic>.from(response as Map);
 }
 
+final _readChanges = StreamController<void>.broadcast();
+
+void openSchoolHub(BuildContext context, {bool timetable = false}) {
+  Navigator.push(context, campusRoute(_Hub(timetable: timetable)));
+}
+
+// Only a revision is streamed. Always request authorized content from the RPC.
+StreamSubscription<List<_Row>> _watchNotices(VoidCallback changed) {
+  return SupabaseService.client.from('campus_notice_signal')
+      .stream(primaryKey: ['school_id'])
+      .listen((_) => changed(), onError: (Object error) {
+        debugPrint('Notice stream unavailable. Using periodic refresh.');
+      });
+}
+
 class CampusBell extends StatefulWidget {
   const CampusBell({super.key});
   @override
@@ -37,29 +52,56 @@ class CampusBell extends StatefulWidget {
 }
 
 class _CampusBellState extends State<CampusBell> {
+  late final StreamSubscription<void> readChanges;
   int count = 0;
+  bool ready = false;
+  int generation = 0;
   late final Timer timer;
+  late final StreamSubscription<List<_Row>> subscription;
 
   @override
   void initState() {
     super.initState();
     refresh();
-    timer = Timer.periodic(const Duration(minutes: 2), (_) {
+    readChanges = _readChanges.stream.listen((_) => refresh());
+    subscription = _watchNotices(refresh);
+    timer = Timer.periodic(const Duration(seconds: 45), (_) {
       if (ModalRoute.isCurrentOf(context) == true) refresh();
     });
   }
 
   Future<void> refresh() async {
+    final request = ++generation;
     try {
       final data = await _call('count');
-      if (mounted) setState(() => count = data['count'] as int);
+      if (!mounted || request != generation) return;
+      final next = data['count'] as int;
+      if (ready && next > count && ModalRoute.isCurrentOf(context) == true) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: const Text('New school notice'),
+          action: SnackBarAction(label: 'View', onPressed: () {
+            if (mounted) showInbox();
+          }),
+        ));
+      }
+      setState(() {
+        count = next;
+        ready = true;
+      });
     } catch (_) {
-      if (mounted) setState(() => count = 0);
+      // Keep the last confirmed count while offline.
     }
+  }
+
+  Future<void> showInbox() async {
+    await Navigator.push(context, campusRoute(const _Hub()));
+    if (mounted) await refresh();
   }
 
   @override
   void dispose() {
+    subscription.cancel();
+    readChanges.cancel();
     timer.cancel();
     super.dispose();
   }
@@ -76,10 +118,7 @@ class _CampusBellState extends State<CampusBell> {
             : Icons.notifications_none_rounded,
       ),
     ),
-    onPressed: () async {
-      await Navigator.push(context, campusRoute(const _Hub()));
-      if (mounted) await refresh();
-    },
+    onPressed: showInbox,
   );
 }
 
@@ -102,12 +141,26 @@ String _clock(int minutes) =>
     '${(minutes ~/ 60).toString().padLeft(2, '0')}:${(minutes % 60).toString().padLeft(2, '0')}';
 
 class _Hub extends StatefulWidget {
-  const _Hub();
+  const _Hub({this.timetable = false});
+  final bool timetable;
   @override
   State<_Hub> createState() => _HubState();
 }
 
 class _HubState extends State<_Hub> {
+  late final StreamSubscription<List<_Row>> subscription;
+  late final Timer fallback;
+  bool pending = false;
+
+  void changed() {
+    if (!mounted) return;
+    if (busy) {
+      pending = true;
+    } else {
+      load();
+    }
+  }
+
   _Row? data;
   bool busy = false;
   String? error;
@@ -119,6 +172,8 @@ class _HubState extends State<_Hub> {
 
   @override
   void dispose() {
+    subscription.cancel();
+    fallback.cancel();
     _noticeSearch.dispose();
     super.dispose();
   }
@@ -138,6 +193,10 @@ class _HubState extends State<_Hub> {
   void initState() {
     super.initState();
     load();
+    subscription = _watchNotices(changed);
+    fallback = Timer.periodic(const Duration(seconds: 45), (_) {
+      if (ModalRoute.isCurrentOf(context) == true) changed();
+    });
   }
 
   Future<void> load([String action = 'view', _Row fields = const {}]) async {
@@ -150,6 +209,7 @@ class _HubState extends State<_Hub> {
       final response = await _call(action, fields);
       if (!mounted) return;
       if (action == 'read') {
+        _readChanges.add(null);
         for (final n in rows('notices')) {
           if (n['id'] == fields['id']) n['read'] = true;
         }
@@ -177,7 +237,13 @@ class _HubState extends State<_Hub> {
           ? e.message
           : 'Unable to verify this request. Refresh before retrying.';
     } finally {
-      if (mounted) setState(() => busy = false);
+      if (mounted) {
+        setState(() => busy = false);
+        if (pending) {
+          pending = false;
+          changed();
+        }
+      }
     }
   }
 
@@ -719,10 +785,12 @@ class _HubState extends State<_Hub> {
     }.contains(role);
     return DefaultTabController(
       length: modules ? 3 : 2,
+      initialIndex: widget.timetable ? 1 : 0,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('School hub'),
           actions: [
+            const AppearanceMenu(),
             IconButton(
               tooltip: 'Refresh',
               onPressed: busy ? null : () => load(),
@@ -788,3 +856,4 @@ class _HubState extends State<_Hub> {
     );
   }
 }
+

@@ -22,34 +22,29 @@ class AppearanceMenu extends StatelessWidget {
   const AppearanceMenu({super.key});
 
   @override
-  Widget build(BuildContext context) => PopupMenuButton<ThemeMode>(
-    tooltip: 'Appearance',
-    icon: const Icon(Icons.brightness_6_outlined),
-    initialValue: schoolMode.value,
-    onSelected: (mode) async {
-      try {
-        await saveSchoolMode(mode);
-      } catch (_) {
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Could not save appearance.')),
-          );
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return IconButton(
+      tooltip: dark ? 'Switch to light mode' : 'Switch to dark mode',
+      icon: AnimatedSwitcher(
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero : const Duration(milliseconds: 240),
+        child: Icon(dark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
+            key: ValueKey(dark)),
+      ),
+      onPressed: () async {
+        try {
+          await saveSchoolMode(dark ? ThemeMode.light : ThemeMode.dark);
+        } catch (_) {
+          if (context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Could not save appearance.')),
+            );
+          }
         }
-      }
-    },
-    itemBuilder: (_) => [
-      for (final mode in ThemeMode.values)
-        CheckedPopupMenuItem(
-          value: mode,
-          checked: mode == schoolMode.value,
-          child: Text(switch (mode) {
-            ThemeMode.system => 'Use device setting',
-            ThemeMode.light => 'Light',
-            ThemeMode.dark => 'Dark',
-          }),
-        ),
-    ],
-  );
+      },
+    );
+  }
 }
 
 class SchoolTransitions extends PageTransitionsBuilder {
@@ -548,3 +543,4 @@ class SchoolProgress extends StatelessWidget {
     );
   }
 }
+
