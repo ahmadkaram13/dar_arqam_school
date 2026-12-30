@@ -4,6 +4,8 @@ import 'campus_controls.dart';
 import 'student_documents_screen.dart';
 import 'operations_screen.dart';
 import 'results_screen.dart';
+import 'notifications_screen.dart';
+import '../services/school_reminder_service.dart';
 
 import 'dart:async';
 
@@ -39,11 +41,15 @@ void openSchoolHub(BuildContext context, {bool timetable = false}) {
 
 // Only a revision is streamed. Always request authorized content from the RPC.
 StreamSubscription<List<_Row>> _watchNotices(VoidCallback changed) {
-  return SupabaseService.client.from('campus_notice_signal')
+  return SupabaseService.client
+      .from('campus_notice_signal')
       .stream(primaryKey: ['school_id'])
-      .listen((_) => changed(), onError: (Object error) {
-        debugPrint('Notice stream unavailable. Using periodic refresh.');
-      });
+      .listen(
+        (_) => changed(),
+        onError: (Object error) {
+          debugPrint('Notice stream unavailable. Using periodic refresh.');
+        },
+      );
 }
 
 class CampusBell extends StatefulWidget {
@@ -54,7 +60,10 @@ class CampusBell extends StatefulWidget {
 
 class _CampusBellState extends State<CampusBell> {
   late final StreamSubscription<void> readChanges;
-  int count = 0;
+  int noticeCount = 0;
+  int reminderCount = 0;
+  int get count => noticeCount + reminderCount;
+  String? account;
   bool ready = false;
   int generation = 0;
   late final Timer timer;
@@ -72,31 +81,71 @@ class _CampusBellState extends State<CampusBell> {
   }
 
   Future<void> refresh() async {
+    final user = SupabaseService.client.auth.currentUser?.id;
     final request = ++generation;
+    if (account != user) {
+      if (mounted)
+        setState(() {
+          account = user;
+          noticeCount = 0;
+          reminderCount = 0;
+          ready = false;
+        });
+    }
+    if (user == null) return;
+    int? nextNotices, nextReminders;
     try {
       final data = await _call('count');
-      if (!mounted || request != generation) return;
-      final next = data['count'] as int;
-      if (ready && next > count && ModalRoute.isCurrentOf(context) == true) {
-        unawaited(showAnnouncementAlert());
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: const Text('New school notice'),
-          action: SnackBarAction(label: 'View', onPressed: () {
-            if (mounted) showInbox();
-          }),
-        ));
-      }
-      setState(() {
-        count = next;
-        ready = true;
-      });
+      nextNotices = (data['count'] as num).toInt();
     } catch (_) {
-      // Keep the last confirmed count while offline.
+      // Keep the last confirmed notice count.
     }
+    try {
+      nextReminders = await SchoolReminderService.count();
+    } catch (_) {
+      // Announcements remain available if reminder service is offline.
+    }
+    if (!mounted ||
+        request != generation ||
+        SupabaseService.client.auth.currentUser?.id != user)
+      return;
+    if (nextNotices == null && nextReminders == null) return;
+    final next =
+        (nextNotices ?? noticeCount) + (nextReminders ?? reminderCount);
+    if (ready && next > count && ModalRoute.isCurrentOf(context) == true) {
+      if ((nextNotices ?? noticeCount) > noticeCount) unawaited(showAnnouncementAlert());
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('New school notifications'),
+          action: SnackBarAction(
+            label: 'View',
+            onPressed: () {
+              if (mounted) showInbox();
+            },
+          ),
+        ),
+      );
+    }
+    setState(() {
+      noticeCount = nextNotices ?? noticeCount;
+      reminderCount = nextReminders ?? reminderCount;
+      ready = true;
+    });
   }
 
   Future<void> showInbox() async {
-    await Navigator.push(context, campusRoute(const SchoolHubScreen()));
+    await Navigator.push(
+      context,
+      campusRoute(
+        NotificationsScreen(
+          openAnnouncements: (ctx) async {
+            await Navigator.push(ctx, campusRoute(const SchoolHubScreen()));
+          },
+          announcementCount: () async =>
+              ((await _call('count'))['count'] as num).toInt(),
+        ),
+      ),
+    );
     if (mounted) await refresh();
   }
 
@@ -110,7 +159,7 @@ class _CampusBellState extends State<CampusBell> {
 
   @override
   Widget build(BuildContext context) => IconButton(
-    tooltip: 'School hub • $count unread',
+    tooltip: 'Notifications • $count unread',
     icon: Badge.count(
       count: count,
       isLabelVisible: count > 0,

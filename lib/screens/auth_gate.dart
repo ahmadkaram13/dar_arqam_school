@@ -10,7 +10,7 @@ import '../services/school_access.dart';
 import 'email_verification_screen.dart';
 import 'student_dashboard_screen.dart';
 import 'home_screen.dart';
-import 'attendance_screen.dart';
+import 'school_extensions_screen.dart';
 import 'fees_screen.dart';
 
 class AuthGate extends StatefulWidget {
@@ -70,7 +70,7 @@ class _AuthGateState extends State<AuthGate> {
         return const HomeScreen();
 
       case 'teacher':
-        return const AttendanceScreen();
+        return const TeacherDashboardScreen();
 
       case 'accountant':
         return const FeesScreen();

@@ -11,6 +11,7 @@ class SchoolAccess {
     '/home': adminRoles,
     '/students': studentRecordRoles,
     '/attendance': studentRecordRoles,
+    '/teacher-dashboard': {'teacher'},
     '/fees': financeRoles,
     '/reports': financeRoles,
   };
@@ -21,7 +22,7 @@ class SchoolAccess {
 
   static String landingPath(String? role) {
     if (adminRoles.contains(role)) return '/home';
-    if (role == 'teacher') return '/attendance';
+    if (role == 'teacher') return '/teacher-dashboard';
     if (role == 'accountant') return '/fees';
 
     if (role == 'parent' || role == 'student') {

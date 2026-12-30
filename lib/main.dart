@@ -1,4 +1,5 @@
 import 'screens/design_foundation.dart';
+import 'screens/school_extensions_screen.dart';
 import 'screens/fund_statement_screen.dart';
 import 'screens/account_reconciliation_screen.dart';
 import 'screens/financial_accounts_screen.dart';
@@ -123,117 +124,122 @@ class DarArqamApp extends StatelessWidget {
     return ValueListenableBuilder<ThemeMode>(
       valueListenable: schoolMode,
       builder: (context, mode, _) => MaterialApp(
-      themeMode: mode,
-      darkTheme: schoolDarkTheme,
-      themeAnimationDuration: MediaQuery.disableAnimationsOf(context)
-          ? Duration.zero : const Duration(milliseconds: 180),
-      debugShowCheckedModeBanner: false,
-      title: 'Dar-e-Arqam School Management System',
-      theme: schoolTheme,
-      initialRoute: '/',
-      routes: {
-        // Authentication routes
-        '/': (context) =>
-            homeOverride ?? const SplashScreen(destination: AuthGate()),
+        themeMode: mode,
+        darkTheme: schoolDarkTheme,
+        themeAnimationDuration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 180),
+        debugShowCheckedModeBanner: false,
+        title: 'Dar-e-Arqam School Management System',
+        theme: schoolTheme,
+        initialRoute: '/',
+        routes: {
+          // Authentication routes
+          '/': (context) =>
+              homeOverride ?? const SplashScreen(destination: AuthGate()),
 
-        '/update-password': (context) => const UpdatePasswordScreen(),
+          '/update-password': (context) => const UpdatePasswordScreen(),
 
-        '/login': (context) => const LoginScreen(),
+          '/login': (context) => const LoginScreen(),
 
-        '/register': (context) => const RegisterScreen(),
+          '/register': (context) => const RegisterScreen(),
 
-        '/forgot-password': (context) => const ForgotPasswordScreen(),
+          '/forgot-password': (context) => const ForgotPasswordScreen(),
 
-        '/verify-email': (context) => const EmailVerificationScreen(),
+          '/verify-email': (context) => const EmailVerificationScreen(),
 
-        '/student-dashboard': (context) => const ProtectedStudentScreen(),
+          '/student-dashboard': (context) => const ProtectedStudentScreen(),
+          '/teacher-dashboard': (context) => const RoleGuard(
+            allowedRoles: {'teacher'},
+            child: TeacherDashboardScreen(),
+          ),
 
-        // Owner and Admin
-        '/home': (context) => const RoleGuard(
-          allowedRoles: SchoolAccess.adminRoles,
-          child: HomeScreen(),
-        ),
+          // Owner and Admin
+          '/home': (context) => const RoleGuard(
+            allowedRoles: SchoolAccess.adminRoles,
+            child: HomeScreen(),
+          ),
 
-        '/financial-audit-logs': (context) => const RoleGuard(
-          allowedRoles: SchoolAccess.adminRoles,
-          child: FinancialAuditLogsScreen(),
-        ),
-        '/academic-sessions': (context) => const RoleGuard(
-          allowedRoles: SchoolAccess.adminRoles,
-          child: AcademicSessionsScreen(),
-        ),
-        '/student-promotion': (context) => const RoleGuard(
-          allowedRoles: SchoolAccess.adminRoles,
-          child: StudentPromotionScreen(),
-        ),
-        '/classes': (context) => const RoleGuard(
-          allowedRoles: SchoolAccess.adminRoles,
-          child: ClassManagementScreen(),
-        ),
+          '/financial-audit-logs': (context) => const RoleGuard(
+            allowedRoles: SchoolAccess.adminRoles,
+            child: FinancialAuditLogsScreen(),
+          ),
+          '/academic-sessions': (context) => const RoleGuard(
+            allowedRoles: SchoolAccess.adminRoles,
+            child: AcademicSessionsScreen(),
+          ),
+          '/student-promotion': (context) => const RoleGuard(
+            allowedRoles: SchoolAccess.adminRoles,
+            child: StudentPromotionScreen(),
+          ),
+          '/classes': (context) => const RoleGuard(
+            allowedRoles: SchoolAccess.adminRoles,
+            child: ClassManagementScreen(),
+          ),
 
-        '/staff': (context) => const RoleGuard(
-          allowedRoles: SchoolAccess.adminRoles,
-          child: StaffManagementScreen(),
-        ),
+          '/staff': (context) => const RoleGuard(
+            allowedRoles: SchoolAccess.adminRoles,
+            child: StaffManagementScreen(),
+          ),
 
-        // Students
-        '/students': (context) => const RoleGuard(
-          allowedRoles: SchoolAccess.studentRecordRoles,
-          child: StudentManagementScreen(),
-        ),
+          // Students
+          '/students': (context) => const RoleGuard(
+            allowedRoles: SchoolAccess.studentRecordRoles,
+            child: StudentManagementScreen(),
+          ),
 
-        // Attendance
-        '/attendance': (context) => const RoleGuard(
-          allowedRoles: SchoolAccess.studentRecordRoles,
-          child: AttendanceScreen(),
-        ),
+          // Attendance
+          '/attendance': (context) => const RoleGuard(
+            allowedRoles: SchoolAccess.studentRecordRoles,
+            child: AttendanceScreen(),
+          ),
 
-        // Fees and accounts
-        '/fees': (context) => const RoleGuard(
-          allowedRoles: SchoolAccess.financeRoles,
-          child: FeesScreen(),
-        ),
+          // Fees and accounts
+          '/fees': (context) => const RoleGuard(
+            allowedRoles: SchoolAccess.financeRoles,
+            child: FeesScreen(),
+          ),
 
-        '/cash-receipts': (context) => const RoleGuard(
-          allowedRoles: SchoolAccess.financeRoles,
-          child: CashReceiptsScreen(),
-        ),
+          '/cash-receipts': (context) => const RoleGuard(
+            allowedRoles: SchoolAccess.financeRoles,
+            child: CashReceiptsScreen(),
+          ),
 
-        '/defaulters': (context) => const RoleGuard(
-          allowedRoles: SchoolAccess.financeRoles,
-          child: DefaulterListScreen(),
-        ),
+          '/defaulters': (context) => const RoleGuard(
+            allowedRoles: SchoolAccess.financeRoles,
+            child: DefaulterListScreen(),
+          ),
 
-        '/financial-accounts': (context) => RoleGuard(
-          allowedRoles: SchoolAccess.financeRoles,
-          child: FinancialAccountsScreen(),
-        ),
+          '/financial-accounts': (context) => RoleGuard(
+            allowedRoles: SchoolAccess.financeRoles,
+            child: FinancialAccountsScreen(),
+          ),
 
-        '/account-reconciliation': (context) => RoleGuard(
-          allowedRoles: SchoolAccess.financeRoles,
-          child: AccountReconciliationScreen(),
-        ),
+          '/account-reconciliation': (context) => RoleGuard(
+            allowedRoles: SchoolAccess.financeRoles,
+            child: AccountReconciliationScreen(),
+          ),
 
-        '/fund-statements': (context) => const RoleGuard(
-          allowedRoles: SchoolAccess.financeRoles,
-          child: FundStatementScreen(),
-        ),
+          '/fund-statements': (context) => const RoleGuard(
+            allowedRoles: SchoolAccess.financeRoles,
+            child: FundStatementScreen(),
+          ),
 
-        '/expenses': (context) => const RoleGuard(
-          allowedRoles: SchoolAccess.financeRoles,
-          child: ExpensesScreen(),
-        ),
+          '/expenses': (context) => const RoleGuard(
+            allowedRoles: SchoolAccess.financeRoles,
+            child: ExpensesScreen(),
+          ),
 
-        '/add-expense': (context) => const RoleGuard(
-          allowedRoles: SchoolAccess.financeRoles,
-          child: ExpensesScreen(),
-        ),
+          '/add-expense': (context) => const RoleGuard(
+            allowedRoles: SchoolAccess.financeRoles,
+            child: ExpensesScreen(),
+          ),
 
-        '/reports': (context) => const RoleGuard(
-          allowedRoles: SchoolAccess.financeRoles,
-          child: ReportsScreen(),
-        ),
-      },
+          '/reports': (context) => const RoleGuard(
+            allowedRoles: SchoolAccess.financeRoles,
+            child: ReportsScreen(),
+          ),
+        },
       ),
     );
   }
